@@ -9,17 +9,15 @@ import {
   ChevronLeft,
   ChevronRight,
   Play,
-  Plus,
   Tv,
 } from "lucide-react"
 import {
+  STREAMING_SERVERS,
   getStreamingServer,
   getStoredServerId,
   setStoredServerId,
 } from "@/lib/streaming-servers"
-import { useStreamingServers } from "@/hooks/use-streaming-servers"
 import StreamingServerSelector from "./streaming-server-selector"
-import SubmitServerModal from "./submit-server-modal"
 import { cn } from "@/lib/utils"
 import { useServerHealth } from "@/context/server-health-context"
 
@@ -113,10 +111,9 @@ export default function VideoPlayerModal({
   const [isFullscreen, setIsFullscreen] = useState(false)
   const [loadTimeout, setLoadTimeout] = useState(false)
   const [forceIframe, setForceIframe] = useState(false)
-  const [isSubmitModalOpen, setIsSubmitModalOpen] = useState(false)
   const containerRef = useRef<HTMLDivElement>(null)
 
-  const { servers } = useStreamingServers()
+  const servers = STREAMING_SERVERS
   const { healthMap, getRankedServers } = useServerHealth()
 
   // Track playback in watch history when modal is active
@@ -422,7 +419,6 @@ export default function VideoPlayerModal({
                 servers={sortedServers}
                 variant="dropdown"
                 align="right"
-                onOpenSubmitModal={() => setIsSubmitModalOpen(true)}
               />
 
               {/* Reload Stream Button */}
@@ -499,17 +495,6 @@ export default function VideoPlayerModal({
                   </button>
                 )
               })}
-            </div>
-
-            <div className="flex items-center gap-2 shrink-0">
-              <button
-                type="button"
-                onClick={() => setIsSubmitModalOpen(true)}
-                className="flex items-center gap-1 px-2.5 py-1 rounded-lg text-xs font-medium text-zinc-400 hover:text-white bg-white/5 hover:bg-white/10 border border-white/10 shrink-0 transition-all cursor-pointer"
-              >
-                <Plus className="size-3" />
-                <span className="hidden sm:inline">Add Server</span>
-              </button>
             </div>
           </div>
 
@@ -740,12 +725,6 @@ export default function VideoPlayerModal({
           </div>
         </div>
       </div>
-
-      {/* Community / Local Server Submission Modal */}
-      <SubmitServerModal
-        isOpen={isSubmitModalOpen}
-        onClose={() => setIsSubmitModalOpen(false)}
-      />
     </>
   )
 }

@@ -1,19 +1,16 @@
 import { useState, useRef, useEffect, useMemo } from "react"
 import {
   type StreamingServer,
+  STREAMING_SERVERS,
   getStreamingServer,
   setStoredServerId,
 } from "@/lib/streaming-servers"
-import { useStreamingServers } from "@/hooks/use-streaming-servers"
 import { useServerHealth } from "@/context/server-health-context"
-import SubmitServerModal from "./submit-server-modal"
 import { cn } from "@/lib/utils"
 import {
   Server,
   ChevronDown,
   Check,
-  Plus,
-  Globe,
   RefreshCw,
 } from "lucide-react"
 
@@ -26,7 +23,6 @@ interface StreamingServerSelectorProps {
   className?: string
   showLabel?: boolean
   servers?: StreamingServer[]
-  onOpenSubmitModal?: () => void
 }
 
 export default function StreamingServerSelector({
@@ -38,17 +34,14 @@ export default function StreamingServerSelector({
   className,
   showLabel = true,
   servers: propServers,
-  onOpenSubmitModal,
 }: StreamingServerSelectorProps) {
   const [isOpen, setIsOpen] = useState(false)
-  const [isSubmitModalOpen, setIsSubmitModalOpen] = useState(false)
   const [menuStyle, setMenuStyle] = useState<React.CSSProperties>({})
   const dropdownRef = useRef<HTMLDivElement>(null)
 
-  const { servers: hookServers } = useStreamingServers()
   const { healthMap, isProbing, runHealthCheck, getRankedServers } = useServerHealth()
 
-  const rawAvailable = propServers || hookServers
+  const rawAvailable = propServers || STREAMING_SERVERS
   const availableServers = getRankedServers(rawAvailable)
 
   // Find active server
@@ -154,15 +147,6 @@ export default function StreamingServerSelector({
     }
   }
 
-  const handleOpenAddModal = () => {
-    setIsOpen(false)
-    if (onOpenSubmitModal) {
-      onOpenSubmitModal()
-    } else {
-      setIsSubmitModalOpen(true)
-    }
-  }
-
   // Dropdown / Compact Variant
   if (variant === "dropdown" || variant === "compact") {
     const activeHealth = healthMap[activeServer.id]
@@ -254,8 +238,6 @@ export default function StreamingServerSelector({
               <div className="max-h-80 overflow-y-auto space-y-1 pr-1 custom-scrollbar">
                 {availableServers.map((server) => {
                   const isSelected = server.id === activeServer.id
-                  const isCommunity = server.id.startsWith("db-")
-                  const isCustom = server.id.startsWith("local-")
                   const health = healthMap[server.id]
 
                   const isOptimal = health?.status === 'optimal'
@@ -280,14 +262,6 @@ export default function StreamingServerSelector({
                         <div className="flex items-center justify-between gap-1">
                           <span className="text-xs font-semibold text-foreground dark:text-white truncate flex items-center gap-1">
                             {server.name}
-                            {isCommunity && (
-                              <span title="Community Server" className="inline-flex">
-                                <Globe className="size-2.5 text-sky-400 shrink-0" />
-                              </span>
-                            )}
-                            {isCustom && (
-                              <span className="text-[9px] text-zinc-400 font-normal shrink-0">(Custom)</span>
-                            )}
                           </span>
 
                           <div className="flex items-center gap-1 shrink-0">
@@ -330,25 +304,9 @@ export default function StreamingServerSelector({
                   )
                 })}
               </div>
-
-              <div className="pt-2 mt-2 border-t border-white/10 px-1">
-                <button
-                  type="button"
-                  onClick={handleOpenAddModal}
-                  className="w-full flex items-center justify-center gap-1.5 py-1.5 px-3 rounded-xl bg-white/10 hover:bg-white/15 text-zinc-200 border border-white/10 text-xs font-semibold transition-all cursor-pointer"
-                >
-                  <Plus className="size-3.5" />
-                  <span>Submit or Add Server</span>
-                </button>
-              </div>
             </div>
           )}
         </div>
-
-        <SubmitServerModal
-          isOpen={isSubmitModalOpen}
-          onClose={() => setIsSubmitModalOpen(false)}
-        />
       </>
     )
   }
@@ -380,15 +338,6 @@ export default function StreamingServerSelector({
               >
                 <RefreshCw className={cn("size-3", isProbing && "animate-spin")} />
                 <span>{isProbing ? "Testing..." : "Speed Test"}</span>
-              </button>
-
-              <button
-                type="button"
-                onClick={handleOpenAddModal}
-                className="flex items-center gap-1 text-[11px] font-semibold text-muted-foreground hover:text-foreground dark:text-zinc-400 dark:hover:text-white transition-colors cursor-pointer"
-              >
-                <Plus className="size-3" />
-                <span>Add Server</span>
               </button>
             </div>
           </div>
@@ -465,11 +414,6 @@ export default function StreamingServerSelector({
           )}
         </div>
       </div>
-
-      <SubmitServerModal
-        isOpen={isSubmitModalOpen}
-        onClose={() => setIsSubmitModalOpen(false)}
-      />
     </>
   )
 }

@@ -3,6 +3,7 @@ import { QueryClient, QueryClientProvider } from "@tanstack/react-query"
 import { createBrowserRouter, RouterProvider, Outlet, ScrollRestoration } from "react-router"
 import Navbar from "./components/navbar"
 import { ThemeProvider } from "./components/theme-provider"
+import TurnstileGate from "./components/turnstile-gate"
 import Footer from "./components/footer"
 import { ServerHealthProvider } from "./context/server-health-context"
 
@@ -175,7 +176,9 @@ export function App() {
   return (
     <QueryClientProvider client={queryClient}>
       <ThemeProvider defaultTheme="dark" storageKey="vite-ui-theme">
-        <RouterProvider router={router} />
+        <TurnstileGate>
+          <RouterProvider router={router} />
+        </TurnstileGate>
         {ReactQueryDevtools && <ReactQueryDevtools initialIsOpen={false} />}
       </ThemeProvider>
     </QueryClientProvider>

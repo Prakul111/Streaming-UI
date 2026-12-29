@@ -1,0 +1,1847 @@
+[1mdiff --git a/.env.example b/.env.example[m
+[1mindex ffa3791..8835ef0 100644[m
+[1m--- a/.env.example[m
+[1m+++ b/.env.example[m
+[36m@@ -1,3 +1,4 @@[m
+[31m-VITE_SUPABASE_ANON_KEY=[m
+[31m-VITE_SUPABASE_URL=[m
+[31m-VITE_TMDB_API=[m
+\ No newline at end of file[m
+[32m+[m[32m# TMDB API Read Access Token[m
+[32m+[m[32mVITE_TMDB_API=[m
+[32m+[m[32m# Optional custom TMDB proxy base URL[m
+[32m+[m[32m# VITE_TMDB_BASE_URL=[m
+[1mdiff --git a/.github/workflows/ci-cd.yml b/.github/workflows/ci-cd.yml[m
+[1mdeleted file mode 100644[m
+[1mindex 4288a5b..0000000[m
+[1m--- a/.github/workflows/ci-cd.yml[m
+[1m+++ /dev/null[m
+[36m@@ -1,66 +0,0 @@[m
+[31m-name: CI/CD Pipeline[m
+[31m-[m
+[31m-on:[m
+[31m-  push:[m
+[31m-    branches: [main, master, feat/*][m
+[31m-  pull_request:[m
+[31m-    branches: [main, master][m
+[31m-  workflow_dispatch:[m
+[31m-[m
+[31m-concurrency:[m
+[31m-  group: ${{ github.workflow }}-${{ github.ref }}[m
+[31m-  cancel-in-progress: true[m
+[31m-[m
+[31m-jobs:[m
+[31m-  # -----------------------------------------------------------[m
+[31m-  # 1. Quality Gate: TypeScript check & Production Build[m
+[31m-  # -----------------------------------------------------------[m
+[31m-  typecheck-and-build:[m
+[31m-    name: Verify Types & Build[m
+[31m-    runs-on: ubuntu-latest[m
+[31m-[m
+[31m-    steps:[m
+[31m-      - name: Checkout Code[m
+[31m-        uses: actions/checkout@v4[m
+[31m-[m
+[31m-      - name: Install pnpm[m
+[31m-        uses: pnpm/action-setup@v4[m
+[31m-        with:[m
+[31m-          version: 12[m
+[31m-[m
+[31m-      - name: Setup Node.js[m
+[31m-        uses: actions/setup-node@v4[m
+[31m-        with:[m
+[31m-          node-version: 20[m
+[31m-          cache: 'pnpm'[m
+[31m-[m
+[31m-      - name: Install Dependencies[m
+[31m-        run: pnpm install --frozen-lockfile[m
+[31m-[m
+[31m-      - name: Run Build (TypeScript + Vite)[m
+[31m-        env:[m
+[31m-          VITE_TMDB_API: ${{ secrets.VITE_TMDB_API }}[m
+[31m-          VITE_SUPABASE_URL: ${{ secrets.VITE_SUPABASE_URL }}[m
+[31m-          VITE_SUPABASE_ANON_KEY: ${{ secrets.VITE_SUPABASE_ANON_KEY }}[m
+[31m-        run: pnpm run build[m
+[31m-[m
+[31m-  # -----------------------------------------------------------[m
+[31m-  # 2. Automated Production Deployment (Vercel)[m
+[31m-  # -----------------------------------------------------------[m
+[31m-  deploy-production:[m
+[31m-    name: Deploy to Production[m
+[31m-    needs: typecheck-and-build[m
+[31m-    if: github.ref == 'refs/heads/main' && github.event_name == 'push' && github.repository_owner == 'Prakul111'[m
+[31m-    runs-on: ubuntu-latest[m
+[31m-[m
+[31m-    steps:[m
+[31m-      - name: Checkout Code[m
+[31m-        uses: actions/checkout@v4[m
+[31m-[m
+[31m-      - name: Deploy to Vercel[m
+[31m-        uses: amondnet/vercel-action@v25[m
+[31m-        with:[m
+[31m-          vercel-token: ${{ secrets.VERCEL_TOKEN }}[m
+[31m-          vercel-org-id: ${{ secrets.VERCEL_ORG_ID }}[m
+[31m-          vercel-project-id: ${{ secrets.VERCEL_PROJECT_ID }}[m
+[31m-          vercel-args: '--prod'[m
+[1mdiff --git a/.github/workflows/server-bot.yml b/.github/workflows/server-bot.yml[m
+[1mdeleted file mode 100644[m
+[1mindex afda978..0000000[m
+[1m--- a/.github/workflows/server-bot.yml[m
+[1m+++ /dev/null[m
+[36m@@ -1,37 +0,0 @@[m
+[31m-name: Streaming Server Discovery & Health Probe[m
+[31m-[m
+[31m-on:[m
+[31m-  schedule:[m
+[31m-    # Runs daily at 04:00 UTC[m
+[31m-    - cron: '0 4 * * *'[m
+[31m-  # Allows manual triggering from the GitHub Actions tab[m
+[31m-  workflow_dispatch:[m
+[31m-[m
+[31m-jobs:[m
+[31m-  probe-and-discover:[m
+[31m-    name: Health Check & Discover Streaming Servers[m
+[31m-    runs-on: ubuntu-latest[m
+[31m-[m
+[31m-    steps:[m
+[31m-      - name: Checkout Repository[m
+[31m-        uses: actions/checkout@v4[m
+[31m-[m
+[31m-      - name: Install pnpm[m
+[31m-        uses: pnpm/action-setup@v4[m
+[31m-        with:[m
+[31m-          version: 12[m
+[31m-[m
+[31m-      - name: Setup Node.js[m
+[31m-        uses: actions/setup-node@v4[m
+[31m-        with:[m
+[31m-          node-version: 20[m
+[31m-          cache: 'pnpm'[m
+[31m-[m
+[31m-      - name: Install Dependencies[m
+[31m-        run: pnpm install --frozen-lockfile[m
+[31m-[m
+[31m-      - name: Run Discovery & Health Check Bot[m
+[31m-        env:[m
+[31m-          SUPABASE_URL: ${{ secrets.SUPABASE_URL }}[m
+[31m-          SUPABASE_SERVICE_ROLE_KEY: ${{ secrets.SUPABASE_SERVICE_ROLE_KEY }}[m
+[31m-        run: node scripts/server-discovery-bot.js[m
+[1mdiff --git a/package.json b/package.json[m
+[1mindex b68fefd..43f4d3f 100644[m
+[1m--- a/package.json[m
+[1m+++ b/package.json[m
+[36m@@ -14,7 +14,6 @@[m
+   "dependencies": {[m
+     "@base-ui/react": "^1.5.0",[m
+     "@fontsource-variable/geist": "^5.2.9",[m
+[31m-    "@supabase/supabase-js": "^2.118.0",[m
+     "@tailwindcss/vite": "^4.3.0",[m
+     "@tanstack/react-query": "^5.101.0",[m
+     "@tanstack/react-query-devtools": "^5.101.0",[m
+[1mdiff --git a/pnpm-lock.yaml b/pnpm-lock.yaml[m
+[1mindex 30eb121..1706933 100644[m
+[1m--- a/pnpm-lock.yaml[m
+[1m+++ b/pnpm-lock.yaml[m
+[36m@@ -14,9 +14,6 @@[m [mimporters:[m
+       '@fontsource-variable/geist':[m
+         specifier: ^5.2.9[m
+         version: 5.2.9[m
+[31m-      '@supabase/supabase-js':[m
+[31m-        specifier: ^2.118.0[m
+[31m-        version: 2.118.0[m
+       '@tailwindcss/vite':[m
+         specifier: ^4.3.0[m
+         version: 4.3.0(vite@8.0.16(@types/node@24.13.1)(jiti@2.7.0))[m
+[36m@@ -600,38 +597,6 @@[m [mpackages:[m
+     resolution: {integrity: sha512-tlqY9xq5ukxTUZBmoOp+m61cqwQD5pHJtFY3Mn8CA8ps6yghLH/Hw8UPdqg4OLmFW3IFlcXnQNmo/dh8HzXYIQ==}[m
+     engines: {node: '>=18'}[m
+ [m
+[31m-  '@supabase/auth-js@2.118.0':[m
+[31m-    resolution: {integrity: sha512-xWfPXyhS2KDSfAneMtI6p/tBnbdiz/5vaRKXEqUfzfC9WCniKr2Ds5o5G7RIGig0bom4z6wUY9zaV07WDVTfnQ==}[m
+[31m-    engines: {node: '>=22.0.0'}[m
+[31m-[m
+[31m-  '@supabase/functions-js@2.118.0':[m
+[31m-    resolution: {integrity: sha512-4ofletPa/noKAU6KHeqsd3FztGzRPUEJRey1MKY0o+PIHaVePqRPShIXtl37gcVyIWaFM+zNg6r9zh0uUSFOSA==}[m
+[31m-    engines: {node: '>=22.0.0'}[m
+[31m-[m
+[31m-  '@supabase/phoenix@0.4.5':[m
+[31m-    resolution: {integrity: sha512-aAn9H9ovVyeApKy11OWOrrOGq8DV68yWeH4ud2lN9fzn4aO8Zb5GLL9m1pUg9nLqIcT+ZDfAcsZe0E/nqdv2lw==}[m
+[31m-[m
+[31m-  '@supabase/postgrest-js@2.118.0':[m
+[31m-    resolution: {integrity: sha512-JXy+37KPApHsyotaQACovv/Jy9E22rfiWLRuT+2UjoEAcAIelDFIrsF/FY47Dy19mO7lI0Tq+zDCX8oJ2Ozfiw==}[m
+[31m-    engines: {node: '>=22.0.0'}[m
+[31m-[m
+[31m-  '@supabase/realtime-js@2.118.0':[m
+[31m-    resolution: {integrity: sha512-pzCIEWjqD5/xqEZQerpt+q9rsgYkcrkgCJgf0W2ULqC4fYUeB/p9CFa3t9vn+IVh6dMN9r4ZCE262lZvUC+Bfw==}[m
+[31m-    engines: {node: '>=22.0.0'}[m
+[31m-[m
+[31m-  '@supabase/storage-js@2.118.0':[m
+[31m-    resolution: {integrity: sha512-5MNkKt2Moy7Jud/sPX7/28BwdDxZMCVHGJT00b8op3KRa9LKSjOAYU5IcfGWIstaasAqY8GkbA6oI3IRDgB1YQ==}[m
+[31m-    engines: {node: '>=22.0.0'}[m
+[31m-[m
+[31m-  '@supabase/supabase-js@2.118.0':[m
+[31m-    resolution: {integrity: sha512-FxI8UXMVC2UG7IkeiI8fuQZqq2oI3JeSuN8MPIC2RLVaoEAxKS0nqE6kii9Ewpq8f9gNPM6git1Y8f0vN/QLFw==}[m
+[31m-    engines: {node: '>=22.0.0'}[m
+[31m-    peerDependencies:[m
+[31m-      '@opentelemetry/api': '>=1.0.0'[m
+[31m-    peerDependenciesMeta:[m
+[31m-      '@opentelemetry/api':[m
+[31m-        optional: true[m
+[31m-[m
+   '@tailwindcss/node@4.3.0':[m
+     resolution: {integrity: sha512-aFb4gUhFOgdh9AXo4IzBEOzBkkAxm9VigwDJnMIYv3lcfXCJVesNfbEaBl4BNgVRyid92AmdviqwBUBRKSeY3g==}[m
+ [m
+[36m@@ -1491,10 +1456,6 @@[m [mpackages:[m
+     resolution: {integrity: sha512-eKCa6bwnJhvxj14kZk5NCPc6Hb6BdsU9DZcOnmQKSnO1VKrfV0zCvtttPZUsBvjmNDn8rpcJfpwSYnHBjc95MQ==}[m
+     engines: {node: '>=18.18.0'}[m
+ [m
+[31m-  iceberg-js@0.8.1:[m
+[31m-    resolution: {integrity: sha512-1dhVQZXhcHje7798IVM+xoo/1ZdVfzOMIc8/rgVSijRK38EDqOJoGula9N/8ZI5RD8QTxNQtK/Gozpr+qUqRRA==}[m
+[31m-    engines: {node: '>=20.0.0'}[m
+[31m-[m
+   iconv-lite@0.7.2:[m
+     resolution: {integrity: sha512-im9DjEDQ55s9fL4EYzOAv0yMqmMBSZp6G0VvFyTMPKWxiSBHUj9NW/qqLmXUwXrrM7AvqSlTCfvqRb0cM8yYqw==}[m
+     engines: {node: '>=0.10.0'}[m
+[36m@@ -3009,38 +2970,6 @@[m [msnapshots:[m
+ [m
+   '@sindresorhus/merge-streams@4.0.0': {}[m
+ [m
+[31m-  '@supabase/auth-js@2.118.0':[m
+[31m-    dependencies:[m
+[31m-      tslib: 2.8.1[m
+[31m-[m
+[31m-  '@supabase/functions-js@2.118.0':[m
+[31m-    dependencies:[m
+[31m-      tslib: 2.8.1[m
+[31m-[m
+[31m-  '@supabase/phoenix@0.4.5': {}[m
+[31m-[m
+[31m-  '@supabase/postgrest-js@2.118.0':[m
+[31m-    dependencies:[m
+[31m-      tslib: 2.8.1[m
+[31m-[m
+[31m-  '@supabase/realtime-js@2.118.0':[m
+[31m-    dependencies:[m
+[31m-      '@supabase/phoenix': 0.4.5[m
+[31m-      tslib: 2.8.1[m
+[31m-[m
+[31m-  '@supabase/storage-js@2.118.0':[m
+[31m-    dependencies:[m
+[31m-      iceberg-js: 0.8.1[m
+[31m-      tslib: 2.8.1[m
+[31m-[m
+[31m-  '@supabase/supabase-js@2.118.0':[m
+[31m-    dependencies:[m
+[31m-      '@supabase/auth-js': 2.118.0[m
+[31m-      '@supabase/functions-js': 2.118.0[m
+[31m-      '@supabase/postgrest-js': 2.118.0[m
+[31m-      '@supabase/realtime-js': 2.118.0[m
+[31m-      '@supabase/storage-js': 2.118.0[m
+[31m-[m
+   '@tailwindcss/node@4.3.0':[m
+     dependencies:[m
+       '@jridgewell/remapping': 2.3.5[m
+[36m@@ -3888,8 +3817,6 @@[m [msnapshots:[m
+ [m
+   human-signals@8.0.1: {}[m
+ [m
+[31m-  iceberg-js@0.8.1: {}[m
+[31m-[m
+   iconv-lite@0.7.2:[m
+     dependencies:[m
+       safer-buffer: 2.1.2[m
+[1mdiff --git a/scripts/server-discovery-bot.js b/scripts/server-discovery-bot.js[m
+[1mdeleted file mode 100644[m
+[1mindex bb0c9f4..0000000[m
+[1m--- a/scripts/server-discovery-bot.js[m
+[1m+++ /dev/null[m
+[36m@@ -1,221 +0,0 @@[m
+[31m-/**[m
+[31m- * Streaming Server Discovery & Health Probe Bot[m
+[31m- *[m
+[31m- * Capabilities:[m
+[31m- * 1. Probes candidate streaming servers for HTTP 200 and X-Frame-Options compatibility.[m
+[31m- * 2. Measures round-trip latency and classifies speed (Ultra, Fast, Stable).[m
+[31m- * 3. Connects to Supabase (if configured) to:[m
+[31m- *    - Auto-approve working servers in the 'pending' queue.[m
+[31m- *    - Monitor existing 'approved' servers and flag offline ones.[m
+[31m- * 4. Runs standalone via: node scripts/server-discovery-bot.js[m
+[31m- */[m
+[31m-[m
+[31m-import { createClient } from '@supabase/supabase-js'[m
+[31m-[m
+[31m-const SUPABASE_URL = process.env.SUPABASE_URL || process.env.VITE_SUPABASE_URL[m
+[31m-const SUPABASE_KEY = process.env.SUPABASE_SERVICE_ROLE_KEY || process.env.VITE_SUPABASE_ANON_KEY[m
+[31m-[m
+[31m-const TEST_TMDB_ID = 550 // Fight Club[m
+[31m-const PROBE_TIMEOUT_MS = 6000[m
+[31m-[m
+[31m-// Curated seed sources and known embed providers to scan for new mirrors[m
+[31m-const DISCOVERY_CANDIDATES = [[m
+[31m-  {[m
+[31m-    name: 'AutoEmbed v2 Theater',[m
+[31m-    movie_url_pattern: 'https://watch-v2.autoembed.app/movie/{tmdbId}/watch',[m
+[31m-    tv_url_pattern: 'https://watch-v2.autoembed.app/tv/{tmdbId}/watch?season={season}&episode={episode}',[m
+[31m-    quality: '4K',[m
+[31m-  },[m
+[31m-  {[m
+[31m-    name: 'CineSRC Fast',[m
+[31m-    movie_url_pattern: 'https://cinesrc.st/embed/movie/{tmdbId}',[m
+[31m-    tv_url_pattern: 'https://cinesrc.st/embed/tv/{tmdbId}?s={season}&e={episode}',[m
+[31m-    quality: '1080p',[m
+[31m-  },[m
+[31m-  {[m
+[31m-    name: 'VidSrc Me Mirror',[m
+[31m-    movie_url_pattern: 'https://vidsrcme.ru/embed/movie/{tmdbId}',[m
+[31m-    tv_url_pattern: 'https://vidsrcme.ru/embed/tv/{tmdbId}/{season}/{episode}',[m
+[31m-    quality: '1080p',[m
+[31m-  },[m
+[31m-  {[m
+[31m-    name: 'VidSrc Embed',[m
+[31m-    movie_url_pattern: 'https://vidsrc-embed.su/embed/movie/{tmdbId}',[m
+[31m-    tv_url_pattern: 'https://vidsrc-embed.su/embed/tv/{tmdbId}/{season}/{episode}',[m
+[31m-    quality: '1080p',[m
+[31m-  },[m
+[31m-  {[m
+[31m-    name: 'SuperEmbed Stream',[m
+[31m-    movie_url_pattern: 'https://www.superembed.stream/embed/movie/{tmdbId}',[m
+[31m-    tv_url_pattern: 'https://www.superembed.stream/embed/tv/{tmdbId}/{season}/{episode}',[m
+[31m-    quality: '1080p',[m
+[31m-  },[m
+[31m-][m
+[31m-[m
+[31m-/**[m
+[31m- * Tests an embed URL pattern for frame-embeddability and network latency.[m
+[31m- */[m
+[31m-async function probeServerUrl(urlPattern) {[m
+[31m-  const testUrl = urlPattern.replace(/\{tmdbId\}/gi, String(TEST_TMDB_ID))[m
+[31m-[m
+[31m-  const controller = new AbortController()[m
+[31m-  const timeoutId = setTimeout(() => controller.abort(), PROBE_TIMEOUT_MS)[m
+[31m-  const startTime = Date.now()[m
+[31m-[m
+[31m-  try {[m
+[31m-    const res = await fetch(testUrl, {[m
+[31m-      method: 'GET',[m
+[31m-      headers: {[m
+[31m-        'User-Agent':[m
+[31m-          'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/122.0.0.0 Safari/537.36',[m
+[31m-        Accept: 'text/html,application/xhtml+xml,application/xml;q=0.9,*/*;q=0.8',[m
+[31m-      },[m
+[31m-      signal: controller.signal,[m
+[31m-    })[m
+[31m-[m
+[31m-    clearTimeout(timeoutId)[m
+[31m-    const latency = Date.now() - startTime[m
+[31m-[m
+[31m-    const xFrameOptions = (res.headers.get('x-frame-options') || '').toUpperCase()[m
+[31m-    const isFrameBlocked = xFrameOptions.includes('DENY') || xFrameOptions.includes('SAMEORIGIN')[m
+[31m-[m
+[31m-    const isSuccess = res.status >= 200 && res.status < 400 && !isFrameBlocked[m
+[31m-[m
+[31m-    let speed = 'Stable'[m
+[31m-    if (latency < 400) speed = 'Ultra'[m
+[31m-    else if (latency < 900) speed = 'Fast'[m
+[31m-[m
+[31m-    return {[m
+[31m-      success: isSuccess,[m
+[31m-      status: res.status,[m
+[31m-      latency,[m
+[31m-      speed,[m
+[31m-      xFrameOptions: xFrameOptions || 'None (Embeddable)',[m
+[31m-      testUrl,[m
+[31m-    }[m
+[31m-  } catch (err) {[m
+[31m-    clearTimeout(timeoutId)[m
+[31m-    return {[m
+[31m-      success: false,[m
+[31m-      error: err.name === 'AbortError' ? 'Probe timed out (>6s)' : err.message,[m
+[31m-      latency: Date.now() - startTime,[m
+[31m-      testUrl,[m
+[31m-    }[m
+[31m-  }[m
+[31m-}[m
+[31m-[m
+[31m-async function runBot() {[m
+[31m-  console.log('===========================================================')[m
+[31m-  console.log('🤖 STREAMING SERVER DISCOVERY & HEALTH PROBE')[m
+[31m-  console.log('===========================================================')[m
+[31m-  console.log(`Test Movie TMDB ID: ${TEST_TMDB_ID} (Fight Club)`)[m
+[31m-  console.log(`Current Time: ${new Date().toISOString()}\n`)[m
+[31m-[m
+[31m-  const supabase =[m
+[31m-    SUPABASE_URL && SUPABASE_KEY ? createClient(SUPABASE_URL, SUPABASE_KEY) : null[m
+[31m-[m
+[31m-  if (supabase) {[m
+[31m-    console.log('Connected to Supabase. Processing community submissions...\n')[m
+[31m-[m
+[31m-    // 1. Process Pending Submissions[m
+[31m-    const { data: pendingServers, error: pendingErr } = await supabase[m
+[31m-      .from('streaming_servers')[m
+[31m-      .select('*')[m
+[31m-      .eq('status', 'pending')[m
+[31m-[m
+[31m-    if (pendingErr) {[m
+[31m-      console.error('Error fetching pending servers:', pendingErr.message)[m
+[31m-    } else if (pendingServers && pendingServers.length > 0) {[m
+[31m-      console.log(`Found ${pendingServers.length} pending server(s) to verify:`)[m
+[31m-[m
+[31m-      for (const server of pendingServers) {[m
+[31m-        console.log(`\nTesting pending server: "${server.name}"`)[m
+[31m-        const probeResult = await probeServerUrl(server.movie_url_pattern)[m
+[31m-[m
+[31m-        if (probeResult.success) {[m
+[31m-          console.log([m
+[31m-            `  ✅ Server PASSED probe (${probeResult.latency}ms, Speed: ${probeResult.speed}). Approving globally!`[m
+[31m-          )[m
+[31m-          await supabase[m
+[31m-            .from('streaming_servers')[m
+[31m-            .update({[m
+[31m-              status: 'approved',[m
+[31m-              speed: probeResult.speed,[m
+[31m-              latency_ms: probeResult.latency,[m
+[31m-              last_checked_at: new Date().toISOString(),[m
+[31m-            })[m
+[31m-            .eq('id', server.id)[m
+[31m-        } else {[m
+[31m-          console.log([m
+[31m-            `  ❌ Server FAILED probe: ${probeResult.error || `HTTP ${probeResult.status}`}. Rejecting.`[m
+[31m-          )[m
+[31m-          await supabase[m
+[31m-            .from('streaming_servers')[m
+[31m-            .update({[m
+[31m-              status: 'rejected',[m
+[31m-              last_checked_at: new Date().toISOString(),[m
+[31m-            })[m
+[31m-            .eq('id', server.id)[m
+[31m-        }[m
+[31m-      }[m
+[31m-    } else {[m
+[31m-      console.log('No pending community servers awaiting verification.')[m
+[31m-    }[m
+[31m-[m
+[31m-    // 2. Health-Check Approved Servers (keep list fresh)[m
+[31m-    const { data: approvedServers } = await supabase[m
+[31m-      .from('streaming_servers')[m
+[31m-      .select('*')[m
+[31m-      .eq('status', 'approved')[m
+[31m-[m
+[31m-    if (approvedServers && approvedServers.length > 0) {[m
+[31m-      console.log(`\nHealth checking ${approvedServers.length} approved server(s)...`)[m
+[31m-      for (const server of approvedServers) {[m
+[31m-        const probeResult = await probeServerUrl(server.movie_url_pattern)[m
+[31m-        if (!probeResult.success) {[m
+[31m-          console.log(`  ⚠️ Approved server "${server.name}" is DOWN. Marking offline.`)[m
+[31m-          await supabase[m
+[31m-            .from('streaming_servers')[m
+[31m-            .update({[m
+[31m-              status: 'offline',[m
+[31m-              last_checked_at: new Date().toISOString(),[m
+[31m-            })[m
+[31m-            .eq('id', server.id)[m
+[31m-        } else {[m
+[31m-          console.log(`  ✓ "${server.name}" OK (${probeResult.latency}ms)`)[m
+[31m-          await supabase[m
+[31m-            .from('streaming_servers')[m
+[31m-            .update({[m
+[31m-              latency_ms: probeResult.latency,[m
+[31m-              speed: probeResult.speed,[m
+[31m-              last_checked_at: new Date().toISOString(),[m
+[31m-            })[m
+[31m-            .eq('id', server.id)[m
+[31m-        }[m
+[31m-      }[m
+[31m-    }[m
+[31m-  } else {[m
+[31m-    console.log('Note: Running in standalone probe mode (no Supabase keys set).')[m
+[31m-    console.log('Testing seed candidate discovery mirrors:\n')[m
+[31m-[m
+[31m-    for (const candidate of DISCOVERY_CANDIDATES) {[m
+[31m-      process.stdout.write(`Probing "${candidate.name}"... `)[m
+[31m-      const result = await probeServerUrl(candidate.movie_url_pattern)[m
+[31m-[m
+[31m-      if (result.success) {[m
+[31m-        console.log(`✅ ONLINE | Latency: ${result.latency}ms | Speed: ${result.speed}`)[m
+[31m-      } else {[m
+[31m-        console.log(`❌ FAILED (${result.error || `HTTP ${result.status}`})`)[m
+[31m-      }[m
+[31m-    }[m
+[31m-  }[m
+[31m-[m
+[31m-  console.log('\n===========================================================')[m
+[31m-  console.log('Probe run complete!')[m
+[31m-  console.log('===========================================================')[m
+[31m-}[m
+[31m-[m
+[31m-runBot().catch((err) => {[m
+[31m-  console.error('Bot execution failed:', err)[m
+[31m-  process.exit(1)[m
+[31m-})[m
+[1mdiff --git a/src/components/navbar.tsx b/src/components/navbar.tsx[m
+[1mindex d63c4b6..50f52e8 100644[m
+[1m--- a/src/components/navbar.tsx[m
+[1m+++ b/src/components/navbar.tsx[m
+[36m@@ -16,7 +16,6 @@[m [mimport {[m
+   History,[m
+ } from "lucide-react"[m
+ import NavigationMenuDemo from "./shadcn-studio/navigation-menu/navigation-menu-09"[m
+[31m-import SubmitServerModal from "./submit-server-modal"[m
+ import popcornLogo from "@/assets/popcorn-svgrepo-com.svg"[m
+ import { useDebounce } from "@/hooks/use-debounce"[m
+ import { cn } from "@/lib/utils"[m
+[36m@@ -25,7 +24,6 @@[m [mexport default function Navbar() {[m
+   const [isScrolled, setIsScrolled] = useState(false)[m
+   const [isMobileMenuOpen, setIsMobileMenuOpen] = useState(false)[m
+   const [isMobileSearchOpen, setIsMobileSearchOpen] = useState(false)[m
+[31m-  const [isSubmitModalOpen, setIsSubmitModalOpen] = useState(false)[m
+   const [isInputFocused, setIsInputFocused] = useState(false)[m
+   const searchInputRef = useRef<HTMLInputElement>(null)[m
+   const navigate = useNavigate()[m
+[36m@@ -243,7 +241,7 @@[m [mexport default function Navbar() {[m
+ [m
+             {/* Desktop Navigation Links */}[m
+             <div className="hidden md:flex items-center">[m
+[31m-              <NavigationMenuDemo onOpenSubmitServer={() => setIsSubmitModalOpen(true)} isOverHero={isOverHero} />[m
+[32m+[m[32m              <NavigationMenuDemo isOverHero={isOverHero} />[m
+             </div>[m
+           </div>[m
+ [m
+[36m@@ -346,13 +344,6 @@[m [mexport default function Navbar() {[m
+         </div>[m
+       )}[m
+ [m
+[31m-[m
+[31m-      {/* Submit Server Modal */}[m
+[31m-      <SubmitServerModal[m
+[31m-        isOpen={isSubmitModalOpen}[m
+[31m-        onClose={() => setIsSubmitModalOpen(false)}[m
+[31m-      />[m
+[31m-[m
+       {/* Mobile & Tablet Menu Drawer */}[m
+       {isMobileMenuOpen && ([m
+         <div[m
+[1mdiff --git a/src/components/shadcn-studio/navigation-menu/navigation-menu-09.tsx b/src/components/shadcn-studio/navigation-menu/navigation-menu-09.tsx[m
+[1mindex 2e4efe6..9ef1404 100644[m
+[1m--- a/src/components/shadcn-studio/navigation-menu/navigation-menu-09.tsx[m
+[1m+++ b/src/components/shadcn-studio/navigation-menu/navigation-menu-09.tsx[m
+[36m@@ -7,15 +7,14 @@[m [mimport {[m
+   NavigationMenuTrigger,[m
+ } from "@/components/ui/navigation-menu"[m
+ import { NavLink, useLocation } from "react-router"[m
+[31m-import { TrendingUp, Film, Tv, Play, Users, Server, History } from "lucide-react"[m
+[32m+[m[32mimport { TrendingUp, Film, Tv, Play, Users, History } from "lucide-react"[m
+ import { cn } from "@/lib/utils"[m
+ [m
+ interface NavigationMenuDemoProps {[m
+[31m-  onOpenSubmitServer?: () => void[m
+   isOverHero?: boolean[m
+ }[m
+ [m
+[31m-const NavigationMenuDemo = ({ onOpenSubmitServer, isOverHero = false }: NavigationMenuDemoProps) => {[m
+[32m+[m[32mconst NavigationMenuDemo = ({ isOverHero = false }: NavigationMenuDemoProps) => {[m
+   const location = useLocation()[m
+   const isTrendingActive = location.pathname.startsWith("/trending")[m
+   const isMoreActive =[m
+[36m@@ -213,28 +212,6 @@[m [mconst NavigationMenuDemo = ({ onOpenSubmitServer, isOverHero = false }: Navigati[m
+                   </NavigationMenuLink>[m
+                 </li>[m
+ [m
+[31m-                {/* Add Server */}[m
+[31m-                <li>[m
+[31m-                  <button[m
+[31m-                    type="button"[m
+[31m-                    onClick={() => onOpenSubmitServer?.()}[m
+[31m-                    className="w-full text-left flex items-center gap-3 px-3 py-2 rounded-xl text-xs sm:text-sm font-medium text-foreground hover:bg-muted/70 dark:hover:bg-white/10 transition-colors cursor-pointer"[m
+[31m-                  >[m
+[31m-                    <div className="flex size-7 items-center justify-center rounded-lg bg-purple-500/10 text-purple-400">[m
+[31m-                      <Server className="size-4" />[m
+[31m-                    </div>[m
+[31m-                    <div>[m
+[31m-                      <div className="font-semibold text-foreground flex items-center gap-1.5">[m
+[31m-                        <span>Add Server</span>[m
+[31m-                        <span className="text-[9px] px-1.5 py-0.2 rounded-full bg-purple-500/20 text-purple-700 dark:text-purple-300 font-bold border border-purple-500/30">[m
+[31m-                          Custom[m
+[31m-                        </span>[m
+[31m-                      </div>[m
+[31m-                      <div className="text-[11px] text-muted-foreground">Submit custom stream</div>[m
+[31m-                    </div>[m
+[31m-                  </button>[m
+[31m-                </li>[m
+[31m-[m
+                 {/* Changelog */}[m
+                 <li>[m
+                   <NavigationMenuLink[m
+[1mdiff --git a/src/components/streaming-server-selector.tsx b/src/components/streaming-server-selector.tsx[m
+[1mindex 941f927..ebe6ab9 100644[m
+[1m--- a/src/components/streaming-server-selector.tsx[m
+[1m+++ b/src/components/streaming-server-selector.tsx[m
+[36m@@ -1,19 +1,16 @@[m
+ import { useState, useRef, useEffect, useMemo } from "react"[m
+ import {[m
+   type StreamingServer,[m
+[32m+[m[32m  STREAMING_SERVERS,[m
+   getStreamingServer,[m
+   setStoredServerId,[m
+ } from "@/lib/streaming-servers"[m
+[31m-import { useStreamingServers } from "@/hooks/use-streaming-servers"[m
+ import { useServerHealth } from "@/context/server-health-context"[m
+[31m-import SubmitServerModal from "./submit-server-modal"[m
+ import { cn } from "@/lib/utils"[m
+ import {[m
+   Server,[m
+   ChevronDown,[m
+   Check,[m
+[31m-  Plus,[m
+[31m-  Globe,[m
+   RefreshCw,[m
+ } from "lucide-react"[m
+ [m
+[36m@@ -26,7 +23,6 @@[m [minterface StreamingServerSelectorProps {[m
+   className?: string[m
+   showLabel?: boolean[m
+   servers?: StreamingServer[][m
+[31m-  onOpenSubmitModal?: () => void[m
+ }[m
+ [m
+ export default function StreamingServerSelector({[m
+[36m@@ -38,17 +34,14 @@[m [mexport default function StreamingServerSelector({[m
+   className,[m
+   showLabel = true,[m
+   servers: propServers,[m
+[31m-  onOpenSubmitModal,[m
+ }: StreamingServerSelectorProps) {[m
+   const [isOpen, setIsOpen] = useState(false)[m
+[31m-  const [isSubmitModalOpen, setIsSubmitModalOpen] = useState(false)[m
+   const [menuStyle, setMenuStyle] = useState<React.CSSProperties>({})[m
+   const dropdownRef = useRef<HTMLDivElement>(null)[m
+ [m
+[31m-  const { servers: hookServers } = useStreamingServers()[m
+   const { healthMap, isProbing, runHealthCheck, getRankedServers } = useServerHealth()[m
+ [m
+[31m-  const rawAvailable = propServers || hookServers[m
+[32m+[m[32m  const rawAvailable = propServers || STREAMING_SERVERS[m
+   const availableServers = getRankedServers(rawAvailable)[m
+ [m
+   // Find active server[m
+[36m@@ -154,15 +147,6 @@[m [mexport default function StreamingServerSelector({[m
+     }[m
+   }[m
+ [m
+[31m-  const handleOpenAddModal = () => {[m
+[31m-    setIsOpen(false)[m
+[31m-    if (onOpenSubmitModal) {[m
+[31m-      onOpenSubmitModal()[m
+[31m-    } else {[m
+[31m-      setIsSubmitModalOpen(true)[m
+[31m-    }[m
+[31m-  }[m
+[31m-[m
+   // Dropdown / Compact Variant[m
+   if (variant === "dropdown" || variant === "compact") {[m
+     const activeHealth = healthMap[activeServer.id][m
+[36m@@ -254,8 +238,6 @@[m [mexport default function StreamingServerSelector({[m
+               <div className="max-h-80 overflow-y-auto space-y-1 pr-1 custom-scrollbar">[m
+                 {availableServers.map((server) => {[m
+                   const isSelected = server.id === activeServer.id[m
+[31m-                  const isCommunity = server.id.startsWith("db-")[m
+[31m-                  const isCustom = server.id.startsWith("local-")[m
+                   const health = healthMap[server.id][m
+ [m
+                   const isOptimal = health?.status === 'optimal'[m
+[36m@@ -280,14 +262,6 @@[m [mexport default function StreamingServerSelector({[m
+                         <div className="flex items-center justify-between gap-1">[m
+                           <span className="text-xs font-semibold text-foreground dark:text-white truncate flex items-center gap-1">[m
+                             {server.name}[m
+[31m-                            {isCommunity && ([m
+[31m-                              <span title="Community Server" className="inline-flex">[m
+[31m-                                <Globe className="size-2.5 text-sky-400 shrink-0" />[m
+[31m-                              </span>[m
+[31m-                            )}[m
+[31m-                            {isCustom && ([m
+[31m-                              <span className="text-[9px] text-zinc-400 font-normal shrink-0">(Custom)</span>[m
+[31m-                            )}[m
+                           </span>[m
+ [m
+                           <div className="flex items-center gap-1 shrink-0">[m
+[36m@@ -330,25 +304,9 @@[m [mexport default function StreamingServerSelector({[m
+                   )[m
+                 })}[m
+               </div>[m
+[31m-[m
+[31m-              <div className="pt-2 mt-2 border-t border-white/10 px-1">[m
+[31m-                <button[m
+[31m-                  type="button"[m
+[31m-                  onClick={handleOpenAddModal}[m
+[31m-                  className="w-full flex items-center justify-center gap-1.5 py-1.5 px-3 rounded-xl bg-white/10 hover:bg-white/15 text-zinc-200 border border-white/10 text-xs font-semibold transition-all cursor-pointer"[m
+[31m-                >[m
+[31m-                  <Plus className="size-3.5" />[m
+[31m-                  <span>Submit or Add Server</span>[m
+[31m-                </button>[m
+[31m-              </div>[m
+             </div>[m
+           )}[m
+         </div>[m
+[31m-[m
+[31m-        <SubmitServerModal[m
+[31m-          isOpen={isSubmitModalOpen}[m
+[31m-          onClose={() => setIsSubmitModalOpen(false)}[m
+[31m-        />[m
+       </>[m
+     )[m
+   }[m
+[36m@@ -381,15 +339,6 @@[m [mexport default function StreamingServerSelector({[m
+                 <RefreshCw className={cn("size-3", isProbing && "animate-spin")} />[m
+                 <span>{isProbing ? "Testing..." : "Speed Test"}</span>[m
+               </button>[m
+[31m-[m
+[31m-              <button[m
+[31m-                type="button"[m
+[31m-                onClick={handleOpenAddModal}[m
+[31m-                className="flex items-center gap-1 text-[11px] font-semibold text-muted-foreground hover:text-foreground dark:text-zinc-400 dark:hover:text-white transition-colors cursor-pointer"[m
+[31m-              >[m
+[31m-                <Plus className="size-3" />[m
+[31m-                <span>Add Server</span>[m
+[31m-              </button>[m
+             </div>[m
+           </div>[m
+         )}[m
+[36m@@ -465,11 +414,6 @@[m [mexport default function StreamingServerSelector({[m
+           )}[m
+         </div>[m
+       </div>[m
+[31m-[m
+[31m-      <SubmitServerModal[m
+[31m-        isOpen={isSubmitModalOpen}[m
+[31m-        onClose={() => setIsSubmitModalOpen(false)}[m
+[31m-      />[m
+     </>[m
+   )[m
+ }[m
+[1mdiff --git a/src/components/submit-server-modal.tsx b/src/components/submit-server-modal.tsx[m
+[1mdeleted file mode 100644[m
+[1mindex 34855f1..0000000[m
+[1m--- a/src/components/submit-server-modal.tsx[m
+[1m+++ /dev/null[m
+[36m@@ -1,593 +0,0 @@[m
+[31m-import { useState, useId } from 'react'[m
+[31m-import {[m
+[31m-  X,[m
+[31m-  Server,[m
+[31m-  Info,[m
+[31m-  Globe,[m
+[31m-  Laptop,[m
+[31m-  CheckCircle2,[m
+[31m-  AlertCircle,[m
+[31m-  Play,[m
+[31m-  RefreshCw,[m
+[31m-  ExternalLink,[m
+[31m-  HelpCircle,[m
+[31m-  Copy,[m
+[31m-  Check,[m
+[31m-} from 'lucide-react'[m
+[31m-import { cn } from '@/lib/utils'[m
+[31m-import { isValidUrlPattern, evaluateServerUrl, EMBED_TEST_FIXTURES } from '@/lib/server-url-parser'[m
+[31m-import { submitServerForReview, isSupabaseConfigured } from '@/lib/supabase'[m
+[31m-import { useStreamingServers } from '@/hooks/use-streaming-servers'[m
+[31m-[m
+[31m-interface SubmitServerModalProps {[m
+[31m-  isOpen: boolean[m
+[31m-  onClose: () => void[m
+[31m-  initialMoviePattern?: string[m
+[31m-  initialTvPattern?: string[m
+[31m-}[m
+[31m-[m
+[31m-type SubmissionMode = 'global' | 'local'[m
+[31m-[m
+[31m-export default function SubmitServerModal({[m
+[31m-  isOpen,[m
+[31m-  onClose,[m
+[31m-  initialMoviePattern = '',[m
+[31m-  initialTvPattern = '',[m
+[31m-}: SubmitServerModalProps) {[m
+[31m-  const modalId = useId()[m
+[31m-  const { addLocalServer, refetchCommunityServers } = useStreamingServers()[m
+[31m-[m
+[31m-  // Form State[m
+[31m-  const [mode, setMode] = useState<SubmissionMode>('global')[m
+[31m-  const [name, setName] = useState('')[m
+[31m-  const [moviePattern, setMoviePattern] = useState(initialMoviePattern)[m
+[31m-  const [tvPattern, setTvPattern] = useState(initialTvPattern)[m
+[31m-  const [quality, setQuality] = useState<'4K' | '1080p' | 'HD'>('1080p')[m
+[31m-  const [speed, setSpeed] = useState<'Ultra' | 'Fast' | 'Stable'>('Fast')[m
+[31m-  const [description, setDescription] = useState('')[m
+[31m-  const [submitterName, setSubmitterName] = useState('')[m
+[31m-  const [submitterNote, setSubmitterNote] = useState('')[m
+[31m-[m
+[31m-  // Live Test Sandbox State[m
+[31m-  const [testMediaType, setTestMediaType] = useState<'movie' | 'tv'>('movie')[m
+[31m-  const [sandboxIframeKey, setSandboxIframeKey] = useState(0)[m
+[31m-  const [copiedUrl, setCopiedUrl] = useState(false)[m
+[31m-[m
+[31m-  // Submission Status[m
+[31m-  const [isSubmitting, setIsSubmitting] = useState(false)[m
+[31m-  const [successMessage, setSuccessMessage] = useState<string | null>(null)[m
+[31m-  const [errorMessage, setErrorMessage] = useState<string | null>(null)[m
+[31m-[m
+[31m-  if (!isOpen) return null[m
+[31m-[m
+[31m-  // Pattern Validations[m
+[31m-  const movieValidation = isValidUrlPattern(moviePattern)[m
+[31m-  const tvValidation = isValidUrlPattern(tvPattern)[m
+[31m-  const isFormValid =[m
+[31m-    name.trim().length >= 2 &&[m
+[31m-    movieValidation.valid &&[m
+[31m-    tvValidation.valid[m
+[31m-[m
+[31m-  // Evaluated Sandbox URL[m
+[31m-  const evaluatedTestUrl = (() => {[m
+[31m-    if (testMediaType === 'movie') {[m
+[31m-      if (!moviePattern) return ''[m
+[31m-      return evaluateServerUrl(moviePattern, EMBED_TEST_FIXTURES.movie)[m
+[31m-    } else {[m
+[31m-      if (!tvPattern) return ''[m
+[31m-      return evaluateServerUrl(tvPattern, EMBED_TEST_FIXTURES.tv)[m
+[31m-    }[m
+[31m-  })()[m
+[31m-[m
+[31m-  const handleCopyUrl = () => {[m
+[31m-    if (!evaluatedTestUrl) return[m
+[31m-    navigator.clipboard.writeText(evaluatedTestUrl)[m
+[31m-    setCopiedUrl(true)[m
+[31m-    setTimeout(() => setCopiedUrl(false), 2000)[m
+[31m-  }[m
+[31m-[m
+[31m-  const handleSubmit = async (e: React.FormEvent) => {[m
+[31m-    e.preventDefault()[m
+[31m-    setErrorMessage(null)[m
+[31m-    setSuccessMessage(null)[m
+[31m-[m
+[31m-    if (!isFormValid) {[m
+[31m-      setErrorMessage('Please fill in all required fields with valid URL templates.')[m
+[31m-      return[m
+[31m-    }[m
+[31m-[m
+[31m-    setIsSubmitting(true)[m
+[31m-[m
+[31m-    try {[m
+[31m-      if (mode === 'local') {[m
+[31m-        // Instant save to current browser localStorage[m
+[31m-        addLocalServer({[m
+[31m-          name: name.trim(),[m
+[31m-          displayName: name.trim(),[m
+[31m-          badge: `${quality} • Custom`,[m
+[31m-          quality,[m
+[31m-          speed,[m
+[31m-          description: description.trim() || 'Custom user server',[m
+[31m-          movie_url_pattern: moviePattern.trim(),[m
+[31m-          tv_url_pattern: tvPattern.trim(),[m
+[31m-        })[m
+[31m-[m
+[31m-        setSuccessMessage('Server saved to your browser! It is now ready to use in your player.')[m
+[31m-        setTimeout(() => {[m
+[31m-          onClose()[m
+[31m-          resetForm()[m
+[31m-        }, 1800)[m
+[31m-      } else {[m
+[31m-        // Global community submission to Supabase[m
+[31m-        const result = await submitServerForReview({[m
+[31m-          name: name.trim(),[m
+[31m-          display_name: name.trim(),[m
+[31m-          badge: `${quality} • ${speed}`,[m
+[31m-          quality,[m
+[31m-          speed,[m
+[31m-          description: description.trim() || 'Community submitted server',[m
+[31m-          movie_url_pattern: moviePattern.trim(),[m
+[31m-          tv_url_pattern: tvPattern.trim(),[m
+[31m-          submitter_name: submitterName.trim() || 'Anonymous',[m
+[31m-          submitter_note: submitterNote.trim(),[m
+[31m-        })[m
+[31m-[m
+[31m-        if (!result.success) {[m
+[31m-          throw new Error(result.error || 'Failed to submit server.')[m
+[31m-        }[m
+[31m-[m
+[31m-        setSuccessMessage([m
+[31m-          'Server submitted successfully! Our automated health-check probe will test the server and approve it globally.'[m
+[31m-        )[m
+[31m-        refetchCommunityServers()[m
+[31m-        setTimeout(() => {[m
+[31m-          onClose()[m
+[31m-          resetForm()[m
+[31m-        }, 2200)[m
+[31m-      }[m
+[31m-    } catch (err: any) {[m
+[31m-      setErrorMessage(err.message || 'An error occurred during submission.')[m
+[31m-    } finally {[m
+[31m-      setIsSubmitting(false)[m
+[31m-    }[m
+[31m-  }[m
+[31m-[m
+[31m-  const resetForm = () => {[m
+[31m-    setName('')[m
+[31m-    setMoviePattern('')[m
+[31m-    setTvPattern('')[m
+[31m-    setDescription('')[m
+[31m-    setSubmitterName('')[m
+[31m-    setSubmitterNote('')[m
+[31m-    setSuccessMessage(null)[m
+[31m-    setErrorMessage(null)[m
+[31m-  }[m
+[31m-[m
+[31m-  return ([m
+[31m-    <div[m
+[31m-      className="fixed inset-0 z-50 flex items-center justify-center p-3 sm:p-5 bg-black/85 backdrop-blur-xl animate-in fade-in duration-200"[m
+[31m-      onClick={onClose}[m
+[31m-      role="dialog"[m
+[31m-      aria-modal="true"[m
+[31m-      aria-labelledby={`${modalId}-title`}[m
+[31m-    >[m
+[31m-      <div[m
+[31m-        className="relative w-full max-w-4xl max-h-[92vh] flex flex-col bg-card text-card-foreground border border-border/80 dark:bg-[#0c0e18] dark:border-white/15 rounded-3xl shadow-2xl overflow-hidden"[m
+[31m-        onClick={(e) => e.stopPropagation()}[m
+[31m-      >[m
+[31m-        {/* Top Header */}[m
+[31m-        <div className="flex items-center justify-between px-4 sm:px-7 py-3.5 sm:py-4 border-b border-border bg-muted/40 dark:border-white/10 dark:bg-[#101321] shrink-0 gap-3">[m
+[31m-          <div className="flex items-center gap-2.5 sm:gap-3 min-w-0">[m
+[31m-            <div className="flex size-9 sm:size-10 shrink-0 items-center justify-center rounded-xl bg-purple-500/20 text-purple-400 border border-purple-500/30">[m
+[31m-              <Server className="size-4 sm:size-5" />[m
+[31m-            </div>[m
+[31m-            <div className="min-w-0">[m
+[31m-              <div className="flex flex-wrap items-center gap-1.5 sm:gap-2">[m
+[31m-                <h2 id={`${modalId}-title`} className="text-sm sm:text-base font-bold text-foreground truncate">[m
+[31m-                  Add Streaming Server[m
+[31m-                </h2>[m
+[31m-                <span className="text-[10px] font-semibold px-2 py-0.5 rounded-full bg-purple-500/20 text-purple-300 border border-purple-500/30 shrink-0">[m
+[31m-                  Global & Local[m
+[31m-                </span>[m
+[31m-              </div>[m
+[31m-              <p className="text-[11px] sm:text-xs text-muted-foreground line-clamp-1 sm:line-clamp-none">[m
+[31m-                Share a new streaming API with the community or save it to your browser[m
+[31m-              </p>[m
+[31m-            </div>[m
+[31m-          </div>[m
+[31m-[m
+[31m-          <button[m
+[31m-            type="button"[m
+[31m-            onClick={onClose}[m
+[31m-            className="flex size-8 shrink-0 items-center justify-center rounded-xl bg-muted/80 hover:bg-muted border border-border text-foreground dark:bg-white/5 dark:border-white/10 dark:text-white/70 dark:hover:text-white transition-all cursor-pointer"[m
+[31m-            aria-label="Close dialog"[m
+[31m-          >[m
+[31m-            <X className="size-4" />[m
+[31m-          </button>[m
+[31m-        </div>[m
+[31m-[m
+[31m-        {/* Mode Selector Tabs (Global Community vs Instant Local) */}[m
+[31m-        <div className="grid grid-cols-2 gap-2 p-2 px-3 sm:px-7 bg-muted/20 border-b border-border/60 dark:bg-[#080a12] dark:border-white/10 shrink-0">[m
+[31m-          <button[m
+[31m-            type="button"[m
+[31m-            onClick={() => setMode('global')}[m
+[31m-            className={cn([m
+[31m-              'h-11 sm:h-10 flex items-center justify-center gap-2 px-3 rounded-xl text-xs font-bold transition-all cursor-pointer select-none border',[m
+[31m-              mode === 'global'[m
+[31m-                ? 'bg-purple-600 text-white border-purple-400 shadow-[0_0_20px_rgba(168,85,247,0.35)]'[m
+[31m-                : 'bg-muted/50 border-border/60 text-muted-foreground hover:text-foreground hover:bg-muted dark:bg-white/5 dark:border-white/5 dark:text-white/60 dark:hover:text-white'[m
+[31m-            )}[m
+[31m-          >[m
+[31m-            <Globe className="size-4 shrink-0" />[m
+[31m-            <span className="sm:hidden">Community</span>[m
+[31m-            <span className="hidden sm:inline">Submit to Community (Worldwide)</span>[m
+[31m-          </button>[m
+[31m-[m
+[31m-          <button[m
+[31m-            type="button"[m
+[31m-            onClick={() => setMode('local')}[m
+[31m-            className={cn([m
+[31m-              'h-11 sm:h-10 flex items-center justify-center gap-2 px-3 rounded-xl text-xs font-bold transition-all cursor-pointer select-none border',[m
+[31m-              mode === 'local'[m
+[31m-                ? 'bg-purple-600 text-white border-purple-400 shadow-[0_0_20px_rgba(168,85,247,0.35)]'[m
+[31m-                : 'bg-muted/50 border-border/60 text-muted-foreground hover:text-foreground hover:bg-muted dark:bg-white/5 dark:border-white/5 dark:text-white/60 dark:hover:text-white'[m
+[31m-            )}[m
+[31m-          >[m
+[31m-            <Laptop className="size-4 shrink-0" />[m
+[31m-            <span className="sm:hidden">My Browser</span>[m
+[31m-            <span className="hidden sm:inline">Save to My Browser (Instant Local)</span>[m
+[31m-          </button>[m
+[31m-        </div>[m
+[31m-[m
+[31m-        {/* Modal Scrollable Body */}[m
+[31m-        <div className="flex-1 overflow-y-auto p-4 sm:p-7 space-y-5 sm:space-y-6 custom-scrollbar">[m
+[31m-          {/* Mode Explainer Banner */}[m
+[31m-          <div className="p-3.5 rounded-2xl bg-muted/30 border border-border text-xs text-muted-foreground flex items-start gap-3 dark:bg-white/5 dark:border-white/10 dark:text-white/80">[m
+[31m-            <Info className="size-4 text-zinc-400 shrink-0 mt-0.5" />[m
+[31m-            <div>[m
+[31m-              {mode === 'global' ? ([m
+[31m-                <>[m
+[31m-                  <span className="font-bold text-purple-300">Community Submission: </span>[m
+[31m-                  Submits the streaming server to the global verification database. Our automated health probe will check the stream status and distribute it to all visitors worldwide.[m
+[31m-                  {!isSupabaseConfigured && ([m
+[31m-                    <span className="block mt-1 text-amber-300 font-semibold">[m
+[31m-                      Note: Set VITE_SUPABASE_URL and VITE_SUPABASE_ANON_KEY in .env to connect your database.[m
+[31m-                    </span>[m
+[31m-                  )}[m
+[31m-                </>[m
+[31m-              ) : ([m
+[31m-                <>[m
+[31m-                  <span className="font-bold text-purple-300">Browser-Only Mode: </span>[m
+[31m-                  Instantly saves this server to your current browser storage. It will be immediately available in your player dropdown without waiting for verification or requiring a database.[m
+[31m-                </>[m
+[31m-              )}[m
+[31m-            </div>[m
+[31m-          </div>[m
+[31m-[m
+[31m-          {/* Success / Error Messages */}[m
+[31m-          {successMessage && ([m
+[31m-            <div className="p-4 rounded-2xl bg-emerald-500/15 border border-emerald-500/30 text-emerald-200 text-xs flex items-center gap-3">[m
+[31m-              <CheckCircle2 className="size-5 shrink-0 text-emerald-400" />[m
+[31m-              <span>{successMessage}</span>[m
+[31m-            </div>[m
+[31m-          )}[m
+[31m-[m
+[31m-          {errorMessage && ([m
+[31m-            <div className="p-4 rounded-2xl bg-red-500/15 border border-red-500/30 text-red-200 text-xs flex items-center gap-3">[m
+[31m-              <AlertCircle className="size-5 shrink-0 text-red-400" />[m
+[31m-              <span>{errorMessage}</span>[m
+[31m-            </div>[m
+[31m-          )}[m
+[31m-[m
+[31m-          <form id="submit-server-form" onSubmit={handleSubmit} className="space-y-5">[m
+[31m-            {/* Server Name & Badges */}[m
+[31m-            <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">[m
+[31m-              <div className="sm:col-span-1 space-y-1.5">[m
+[31m-                <label className="text-xs font-bold text-foreground">[m
+[31m-                  Server Name <span className="text-red-400">*</span>[m
+[31m-                </label>[m
+[31m-                <input[m
+[31m-                  type="text"[m
+[31m-                  required[m
+[31m-                  placeholder="e.g. VidSrc Pro"[m
+[31m-                  value={name}[m
+[31m-                  onChange={(e) => setName(e.target.value)}[m
+[31m-                  className="w-full px-3.5 py-2.5 rounded-xl bg-muted/30 border border-border text-foreground text-xs placeholder:text-muted-foreground dark:bg-white/5 dark:border-white/10 dark:text-white dark:placeholder:text-white/30 focus:outline-none focus:border-purple-500 focus:ring-1 focus:ring-purple-500"[m
+[31m-                />[m
+[31m-              </div>[m
+[31m-[m
+[31m-              {/* Quality Selector */}[m
+[31m-              <div className="space-y-1.5">[m
+[31m-                <label className="text-xs font-bold text-foreground">Quality</label>[m
+[31m-                <div className="grid grid-cols-3 gap-1.5">[m
+[31m-                  {(['4K', '1080p', 'HD'] as const).map((q) => ([m
+[31m-                    <button[m
+[31m-                      key={q}[m
+[31m-                      type="button"[m
+[31m-                      onClick={() => setQuality(q)}[m
+[31m-                      className={cn([m
+[31m-                        'h-9 flex items-center justify-center rounded-xl text-xs font-bold transition-all cursor-pointer border select-none',[m
+[31m-                        quality === q[m
+[31m-                          ? 'bg-purple-600 text-white border-purple-400 shadow-[0_0_14px_rgba(168,85,247,0.35)]'[m
+[31m-                          : 'bg-muted/50 border-border text-muted-foreground hover:bg-muted hover:text-foreground dark:bg-white/5 dark:border-white/10 dark:text-white/65 dark:hover:text-white'[m
+[31m-                      )}[m
+[31m-                    >[m
+[31m-                      {q}[m
+[31m-                    </button>[m
+[31m-                  ))}[m
+[31m-                </div>[m
+[31m-              </div>[m
+[31m-[m
+[31m-              {/* Speed Selector */}[m
+[31m-              <div className="space-y-1.5">[m
+[31m-                <label className="text-xs font-bold text-foreground">Speed Rating</label>[m
+[31m-                <div className="grid grid-cols-3 gap-1.5">[m
+[31m-                  {(['Ultra', 'Fast', 'Stable'] as const).map((s) => ([m
+[31m-                    <button[m
+[31m-                      key={s}[m
+[31m-                      type="button"[m
+[31m-                      onClick={() => setSpeed(s)}[m
+[31m-                      className={cn([m
+[31m-                        'h-9 flex items-center justify-center rounded-xl text-xs font-bold transition-all cursor-pointer border select-none',[m
+[31m-                        speed === s[m
+[31m-                          ? 'bg-purple-600 text-white border-purple-400 shadow-[0_0_14px_rgba(168,85,247,0.35)]'[m
+[31m-                          : 'bg-muted/50 border-border text-muted-foreground hover:bg-muted hover:text-foreground dark:bg-white/5 dark:border-white/10 dark:text-white/65 dark:hover:text-white'[m
+[31m-                      )}[m
+[31m-                    >[m
+[31m-                      {s}[m
+[31m-                    </button>[m
+[31m-                  ))}[m
+[31m-                </div>[m
+[31m-              </div>[m
+[31m-            </div>[m
+[31m-[m
+[31m-            {/* Movie Embed URL Pattern */}[m
+[31m-            <div className="space-y-1.5">[m
+[31m-              <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-1">[m
+[31m-                <label className="text-xs font-bold text-foreground flex items-center gap-1.5">[m
+[31m-                  Movie Embed Pattern <span className="text-red-400">*</span>[m
+[31m-                </label>[m
+[31m-                <span className="text-[11px] text-purple-300 font-mono">[m
+[31m-                  Placeholder: {'{tmdbId}'} or {'{imdbId}'}[m
+[31m-                </span>[m
+[31m-              </div>[m
+[31m-              <input[m
+[31m-                type="text"[m
+[31m-                required[m
+[31m-                placeholder="https://example.com/embed/movie/{tmdbId}"[m
+[31m-                value={moviePattern}[m
+[31m-                onChange={(e) => setMoviePattern(e.target.value)}[m
+[31m-                className={cn([m
+[31m-                  'w-full px-3.5 py-2.5 rounded-xl bg-white/5 border text-white font-mono text-xs placeholder:text-white/30 focus:outline-none transition-all',[m
+[31m-                  moviePattern && !movieValidation.valid[m
+[31m-                    ? 'border-red-500 focus:border-red-500'[m
+[31m-                    : 'border-white/10 focus:border-purple-500'[m
+[31m-                )}[m
+[31m-              />[m
+[31m-              {moviePattern && !movieValidation.valid && ([m
+[31m-                <p className="text-[11px] text-red-400">{movieValidation.error}</p>[m
+[31m-              )}[m
+[31m-            </div>[m
+[31m-[m
+[31m-            {/* TV Embed URL Pattern */}[m
+[31m-            <div className="space-y-1.5">[m
+[31m-              <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-1">[m
+[31m-                <label className="text-xs font-bold text-foreground flex items-center gap-1.5">[m
+[31m-                  TV Show Embed Pattern <span className="text-red-400">*</span>[m
+[31m-                </label>[m
+[31m-                <span className="text-[11px] text-purple-300 font-mono">[m
+[31m-                  Placeholders: {'{tmdbId}'}, {'{season}'}, {'{episode}'}[m
+[31m-                </span>[m
+[31m-              </div>[m
+[31m-              <input[m
+[31m-                type="text"[m
+[31m-                required[m
+[31m-                placeholder="https://example.com/embed/tv/{tmdbId}/{season}/{episode}"[m
+[31m-                value={tvPattern}[m
+[31m-                onChange={(e) => setTvPattern(e.target.value)}[m
+[31m-                className={cn([m
+[31m-                  'w-full px-3.5 py-2.5 rounded-xl bg-white/5 border text-white font-mono text-xs placeholder:text-white/30 focus:outline-none transition-all',[m
+[31m-                  tvPattern && !tvValidation.valid[m
+[31m-                    ? 'border-red-500 focus:border-red-500'[m
+[31m-                    : 'border-white/10 focus:border-purple-500'[m
+[31m-                )}[m
+[31m-              />[m
+[31m-              {tvPattern && !tvValidation.valid && ([m
+[31m-                <p className="text-[11px] text-red-400">{tvValidation.error}</p>[m
+[31m-              )}[m
+[31m-            </div>[m
+[31m-[m
+[31m-            {/* Optional Submitter Info (Global mode) */}[m
+[31m-            {mode === 'global' && ([m
+[31m-              <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 pt-1">[m
+[31m-                <div className="space-y-1.5">[m
+[31m-                  <label className="text-xs font-bold text-foreground">[m
+[31m-                    Your Name or Handle <span className="text-white/40 font-normal">(Optional)</span>[m
+[31m-                  </label>[m
+[31m-                  <input[m
+[31m-                    type="text"[m
+[31m-                    placeholder="e.g. Alex or @alex_streams"[m
+[31m-                    value={submitterName}[m
+[31m-                    onChange={(e) => setSubmitterName(e.target.value)}[m
+[31m-                    className="w-full px-3.5 py-2 rounded-xl bg-muted/30 border border-border text-foreground text-xs placeholder:text-muted-foreground dark:bg-white/5 dark:border-white/10 dark:text-white dark:placeholder:text-white/30 focus:outline-none focus:border-purple-500"[m
+[31m-                  />[m
+[31m-                </div>[m
+[31m-[m
+[31m-                <div className="space-y-1.5">[m
+[31m-                  <label className="text-xs font-bold text-foreground">[m
+[31m-                    Notes / Provider URL <span className="text-white/40 font-normal">(Optional)</span>[m
+[31m-                  </label>[m
+[31m-                  <input[m
+[31m-                    type="text"[m
+[31m-                    placeholder="e.g. Multi-subtitles, ad-free player"[m
+[31m-                    value={submitterNote}[m
+[31m-                    onChange={(e) => setSubmitterNote(e.target.value)}[m
+[31m-                    className="w-full px-3.5 py-2 rounded-xl bg-muted/30 border border-border text-foreground text-xs placeholder:text-muted-foreground dark:bg-white/5 dark:border-white/10 dark:text-white dark:placeholder:text-white/30 focus:outline-none focus:border-purple-500"[m
+[31m-                  />[m
+[31m-                </div>[m
+[31m-              </div>[m
+[31m-            )}[m
+[31m-[m
+[31m-            {/* ========================================================= */}[m
+[31m-            {/* Live Interactive Embed Test Sandbox                       */}[m
+[31m-            {/* ========================================================= */}[m
+[31m-            <div className="pt-2">[m
+[31m-              <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2.5 mb-3">[m
+[31m-                <div className="flex items-center gap-2">[m
+[31m-                  <span className="text-xs font-bold uppercase tracking-wider text-purple-300 flex items-center gap-1.5">[m
+[31m-                    <Play className="size-3.5 text-purple-400 fill-purple-400" />[m
+[31m-                    Live Embed Sandbox[m
+[31m-                  </span>[m
+[31m-                  <span className="text-[10px] text-white/50">Test before saving</span>[m
+[31m-                </div>[m
+[31m-[m
+[31m-                <div className="flex items-center justify-between sm:justify-end gap-2">[m
+[31m-                  {/* Test Media Switcher */}[m
+[31m-                  <div className="flex rounded-lg bg-white/10 p-0.5 text-[11px] font-semibold">[m
+[31m-                    <button[m
+[31m-                      type="button"[m
+[31m-                      onClick={() => setTestMediaType('movie')}[m
+[31m-                      className={cn([m
+[31m-                        'px-2.5 py-1 sm:py-0.5 rounded-md transition-all cursor-pointer select-none',[m
+[31m-                        testMediaType === 'movie'[m
+[31m-                          ? 'bg-purple-600 text-white shadow-sm'[m
+[31m-                          : 'text-white/60 hover:text-white'[m
+[31m-                      )}[m
+[31m-                    >[m
+[31m-                      <span className="sm:hidden">Movie</span>[m
+[31m-                      <span className="hidden sm:inline">Movie (Fight Club)</span>[m
+[31m-                    </button>[m
+[31m-                    <button[m
+[31m-                      type="button"[m
+[31m-                      onClick={() => setTestMediaType('tv')}[m
+[31m-                      className={cn([m
+[31m-                        'px-2.5 py-1 sm:py-0.5 rounded-md transition-all cursor-pointer select-none',[m
+[31m-                        testMediaType === 'tv'[m
+[31m-                          ? 'bg-purple-600 text-white shadow-sm'[m
+[31m-                          : 'text-white/60 hover:text-white'[m
+[31m-                      )}[m
+[31m-                    >[m
+[31m-                      <span className="sm:hidden">TV</span>[m
+[31m-                      <span className="hidden sm:inline">TV (Breaking Bad)</span>[m
+[31m-                    </button>[m
+[31m-                  </div>[m
+[31m-[m
+[31m-                  <button[m
+[31m-                    type="button"[m
+[31m-                    onClick={() => setSandboxIframeKey((k) => k + 1)}[m
+[31m-                    className="flex size-7 items-center justify-center rounded-lg bg-white/10 text-white/70 hover:text-white transition-all cursor-pointer"[m
+[31m-                    title="Reload Sandbox Frame"[m
+[31m-                  >[m
+[31m-                    <RefreshCw className="size-3" />[m
+[31m-                  </button>[m
+[31m-                </div>[m
+[31m-              </div>[m
+[31m-[m
+[31m-              {/* Evaluated URL Display Bar */}[m
+[31m-              <div className="flex items-center justify-between gap-2 p-2.5 rounded-xl bg-black/60 border border-white/10 mb-3 font-mono text-[11px] text-white/80">[m
+[31m-                <div className="truncate flex-1">[m
+[31m-                  <span className="text-purple-400 mr-1.5">Evaluated:</span>[m
+[31m-                  <span className={evaluatedTestUrl ? 'text-white' : 'text-white/30 italic'}>[m
+[31m-                    {evaluatedTestUrl || 'Enter URL pattern above to see preview'}[m
+[31m-                  </span>[m
+[31m-                </div>[m
+[31m-[m
+[31m-                {evaluatedTestUrl && ([m
+[31m-                  <div className="flex items-center gap-1 shrink-0">[m
+[31m-                    <button[m
+[31m-                      type="button"[m
+[31m-                      onClick={handleCopyUrl}[m
+[31m-                      className="p-1 rounded text-white/60 hover:text-white transition-colors cursor-pointer"[m
+[31m-                      title="Copy URL"[m
+[31m-                    >[m
+[31m-                      {copiedUrl ? <Check className="size-3.5 text-emerald-400" /> : <Copy className="size-3.5" />}[m
+[31m-                    </button>[m
+[31m-                    <a[m
+[31m-                      href={evaluatedTestUrl}[m
+[31m-                      target="_blank"[m
+[31m-                      rel="noopener noreferrer"[m
+[31m-                      className="p-1 rounded text-white/60 hover:text-white transition-colors cursor-pointer"[m
+[31m-                      title="Open in new tab"[m
+[31m-                    >[m
+[31m-                      <ExternalLink className="size-3.5" />[m
+[31m-                    </a>[m
+[31m-                  </div>[m
+[31m-                )}[m
+[31m-              </div>[m
+[31m-[m
+[31m-              {/* Iframe Preview Box */}[m
+[31m-              <div className="relative aspect-video w-full rounded-2xl bg-black/80 border border-white/15 overflow-hidden shadow-2xl flex items-center justify-center">[m
+[31m-                {evaluatedTestUrl ? ([m
+[31m-                  <iframe[m
+[31m-                    key={sandboxIframeKey}[m
+[31m-                    src={evaluatedTestUrl}[m
+[31m-                    title="Embed Sandbox Preview"[m
+[31m-                    className="size-full border-0"[m
+[31m-                    allowFullScreen[m
+[31m-                    allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture"[m
+[31m-                  />[m
+[31m-                ) : ([m
+[31m-                  <div className="text-center p-6 text-white/40 space-y-2">[m
+[31m-                    <Server className="size-8 mx-auto opacity-30" />[m
+[31m-                    <p className="text-xs font-medium">No preview available.</p>[m
+[31m-                    <p className="text-[11px] text-white/30">[m
+[31m-                      Fill out the Movie & TV patterns above to load the live video player preview.[m
+[31m-                    </p>[m
+[31m-                  </div>[m
+[31m-                )}[m
+[31m-              </div>[m
+[31m-[m
+[31m-              {/* Troubleshooting hint */}[m
+[31m-              <div className="mt-2 text-[10px] text-white/40 flex items-center gap-1.5">[m
+[31m-                <HelpCircle className="size-3 shrink-0" />[m
+[31m-                <span>[m
+[31m-                  Tip: If the preview shows a gray screen or refused to connect, the server might block embedding via X-Frame-Options or require referrer headers.[m
+[31m-                </span>[m
+[31m-              </div>[m
+[31m-            </div>[m
+[31m-          </form>[m
+[31m-        </div>[m
+[31m-[m
+[31m-        {/* Modal Bottom Action Bar */}[m
+[31m-        <div className="flex items-center justify-between px-4 sm:px-7 py-3.5 sm:py-4 border-t border-border bg-muted/40 dark:border-white/10 dark:bg-[#101321] shrink-0 gap-3">[m
+[31m-          <button[m
+[31m-            type="button"[m
+[31m-            onClick={onClose}[m
+[31m-            className="h-10 px-4 rounded-xl text-xs font-semibold text-muted-foreground hover:text-foreground hover:bg-muted border border-transparent hover:border-border dark:text-white/70 dark:hover:text-white dark:hover:bg-white/10 transition-all cursor-pointer"[m
+[31m-          >[m
+[31m-            Cancel[m
+[31m-          </button>[m
+[31m-[m
+[31m-          <button[m
+[31m-            type="submit"[m
+[31m-            form="submit-server-form"[m
+[31m-            disabled={!isFormValid || isSubmitting}[m
+[31m-            className={cn([m
+[31m-              'h-10 flex items-center justify-center gap-2 px-5 sm:px-6 rounded-xl text-xs font-bold transition-all cursor-pointer border select-none',[m
+[31m-              isFormValid && !isSubmitting[m
+[31m-                ? 'bg-purple-600 hover:bg-purple-500 text-white border-purple-400/40 shadow-[0_0_20px_rgba(168,85,247,0.4)]'[m
+[31m-                : 'bg-white/10 text-white/35 border-white/10 cursor-not-allowed shadow-none'[m
+[31m-            )}[m
+[31m-          >[m
+[31m-            {isSubmitting ? ([m
+[31m-              <>[m
+[31m-                <RefreshCw className="size-3.5 animate-spin" />[m
+[31m-                <span>Submitting...</span>[m
+[31m-              </>[m
+[31m-            ) : mode === 'global' ? ([m
+[31m-              <>[m
+[31m-                <Globe className="size-4 shrink-0" />[m
+[31m-                <span>Submit to Community</span>[m
+[31m-              </>[m
+[31m-            ) : ([m
+[31m-              <>[m
+[31m-                <Laptop className="size-4 shrink-0" />[m
+[31m-                <span>Save to My Browser</span>[m
+[31m-              </>[m
+[31m-            )}[m
+[31m-          </button>[m
+[31m-        </div>[m
+[31m-      </div>[m
+[31m-    </div>[m
+[31m-  )[m
+[31m-}[m
+[1mdiff --git a/src/components/video-player-modal.tsx b/src/components/video-player-modal.tsx[m
+[1mindex ab7ea7b..4790250 100644[m
+[1m--- a/src/components/video-player-modal.tsx[m
+[1m+++ b/src/components/video-player-modal.tsx[m
+[36m@@ -9,17 +9,15 @@[m [mimport {[m
+   ChevronLeft,[m
+   ChevronRight,[m
+   Play,[m
+[31m-  Plus,[m
+   Tv,[m
+ } from "lucide-react"[m
+ import {[m
+[32m+[m[32m  STREAMING_SERVERS,[m
+   getStreamingServer,[m
+   getStoredServerId,[m
+   setStoredServerId,[m
+ } from "@/lib/streaming-servers"[m
+[31m-import { useStreamingServers } from "@/hooks/use-streaming-servers"[m
+ import StreamingServerSelector from "./streaming-server-selector"[m
+[31m-import SubmitServerModal from "./submit-server-modal"[m
+ import { cn } from "@/lib/utils"[m
+ import { useServerHealth } from "@/context/server-health-context"[m
+ [m
+[36m@@ -113,10 +111,9 @@[m [mexport default function VideoPlayerModal({[m
+   const [isFullscreen, setIsFullscreen] = useState(false)[m
+   const [loadTimeout, setLoadTimeout] = useState(false)[m
+   const [forceIframe, setForceIframe] = useState(false)[m
+[31m-  const [isSubmitModalOpen, setIsSubmitModalOpen] = useState(false)[m
+   const containerRef = useRef<HTMLDivElement>(null)[m
+ [m
+[31m-  const { servers } = useStreamingServers()[m
+[32m+[m[32m  const servers = STREAMING_SERVERS[m
+   const { healthMap, getRankedServers } = useServerHealth()[m
+ [m
+   // Track playback in watch history when modal is active[m
+[36m@@ -422,7 +419,6 @@[m [mexport default function VideoPlayerModal({[m
+                 servers={sortedServers}[m
+                 variant="dropdown"[m
+                 align="right"[m
+[31m-                onOpenSubmitModal={() => setIsSubmitModalOpen(true)}[m
+               />[m
+ [m
+               {/* Reload Stream Button */}[m
+[36m@@ -500,17 +496,6 @@[m [mexport default function VideoPlayerModal({[m
+                 )[m
+               })}[m
+             </div>[m
+[31m-[m
+[31m-            <div className="flex items-center gap-2 shrink-0">[m
+[31m-              <button[m
+[31m-                type="button"[m
+[31m-                onClick={() => setIsSubmitModalOpen(true)}[m
+[31m-                className="flex items-center gap-1 px-2.5 py-1 rounded-lg text-xs font-medium text-zinc-400 hover:text-white bg-white/5 hover:bg-white/10 border border-white/10 shrink-0 transition-all cursor-pointer"[m
+[31m-              >[m
+[31m-                <Plus className="size-3" />[m
+[31m-                <span className="hidden sm:inline">Add Server</span>[m
+[31m-              </button>[m
+[31m-            </div>[m
+           </div>[m
+ [m
+           {/* Main Video Frame Container */}[m
+[36m@@ -740,12 +725,6 @@[m [mexport default function VideoPlayerModal({[m
+           </div>[m
+         </div>[m
+       </div>[m
+[31m-[m
+[31m-      {/* Community / Local Server Submission Modal */}[m
+[31m-      <SubmitServerModal[m
+[31m-        isOpen={isSubmitModalOpen}[m
+[31m-        onClose={() => setIsSubmitModalOpen(false)}[m
+[31m-      />[m
+     </>[m
+   )[m
+ }[m
+[1mdiff --git a/src/hooks/use-streaming-servers.ts b/src/hooks/use-streaming-servers.ts[m
+[1mdeleted file mode 100644[m
+[1mindex 371c6bf..0000000[m
+[1m--- a/src/hooks/use-streaming-servers.ts[m
+[1m+++ /dev/null[m
+[36m@@ -1,161 +0,0 @@[m
+[31m-import { useState, useEffect, useMemo, useCallback } from 'react'[m
+[31m-import { useQuery, useQueryClient } from '@tanstack/react-query'[m
+[31m-import { STREAMING_SERVERS, type StreamingServer } from '@/lib/streaming-servers'[m
+[31m-import { fetchApprovedServers, type DatabaseStreamingServer, isSupabaseConfigured } from '@/lib/supabase'[m
+[31m-import { evaluateServerUrl } from '@/lib/server-url-parser'[m
+[31m-[m
+[31m-export interface LocalCustomServer {[m
+[31m-  id: string[m
+[31m-  name: string[m
+[31m-  displayName: string[m
+[31m-  badge: string[m
+[31m-  quality: '4K' | '1080p' | 'HD'[m
+[31m-  speed: 'Ultra' | 'Fast' | 'Stable'[m
+[31m-  description: string[m
+[31m-  movie_url_pattern: string[m
+[31m-  tv_url_pattern: string[m
+[31m-  created_at: string[m
+[31m-}[m
+[31m-[m
+[31m-const LOCAL_STORAGE_KEY = 'custom_streaming_servers_v1'[m
+[31m-[m
+[31m-function getSavedLocalServers(): LocalCustomServer[] {[m
+[31m-  if (typeof window === 'undefined') return [][m
+[31m-  try {[m
+[31m-    const raw = localStorage.getItem(LOCAL_STORAGE_KEY)[m
+[31m-    if (!raw) return [][m
+[31m-    const parsed = JSON.parse(raw)[m
+[31m-    return Array.isArray(parsed) ? parsed : [][m
+[31m-  } catch (e) {[m
+[31m-    console.error('Failed to parse local streaming servers:', e)[m
+[31m-    return [][m
+[31m-  }[m
+[31m-}[m
+[31m-[m
+[31m-function persistLocalServers(servers: LocalCustomServer[]) {[m
+[31m-  if (typeof window === 'undefined') return[m
+[31m-  try {[m
+[31m-    localStorage.setItem(LOCAL_STORAGE_KEY, JSON.stringify(servers))[m
+[31m-  } catch (e) {[m
+[31m-    console.error('Failed to save local streaming servers:', e)[m
+[31m-  }[m
+[31m-}[m
+[31m-[m
+[31m-/**[m
+[31m- * Converts a database record into a runnable StreamingServer instance[m
+[31m- */[m
+[31m-function mapDatabaseServer(dbServer: DatabaseStreamingServer): StreamingServer {[m
+[31m-  return {[m
+[31m-    id: `db-${dbServer.id}`,[m
+[31m-    name: dbServer.name,[m
+[31m-    displayName: `${dbServer.display_name} 🌐`,[m
+[31m-    badge: dbServer.badge || `${dbServer.quality} • Community`,[m
+[31m-    quality: dbServer.quality || '1080p',[m
+[31m-    speed: dbServer.speed || 'Fast',[m
+[31m-    description: dbServer.description || 'Community verified server',[m
+[31m-    getMovieUrl: ({ tmdbId, imdbId }) =>[m
+[31m-      evaluateServerUrl(dbServer.movie_url_pattern, { tmdbId, imdbId }),[m
+[31m-    getTvUrl: ({ tmdbId, imdbId, season, episode }) =>[m
+[31m-      evaluateServerUrl(dbServer.tv_url_pattern, { tmdbId, imdbId, season, episode }),[m
+[31m-  }[m
+[31m-}[m
+[31m-[m
+[31m-/**[m
+[31m- * Converts a local custom server into a runnable StreamingServer instance[m
+[31m- */[m
+[31m-function mapLocalServer(localServer: LocalCustomServer): StreamingServer {[m
+[31m-  return {[m
+[31m-    id: `local-${localServer.id}`,[m
+[31m-    name: localServer.name,[m
+[31m-    displayName: `${localServer.displayName} ⚡ (My Server)`,[m
+[31m-    badge: localServer.badge || 'Custom',[m
+[31m-    quality: localServer.quality || '1080p',[m
+[31m-    speed: localServer.speed || 'Fast',[m
+[31m-    description: localServer.description || 'Custom local server',[m
+[31m-    getMovieUrl: ({ tmdbId, imdbId }) =>[m
+[31m-      evaluateServerUrl(localServer.movie_url_pattern, { tmdbId, imdbId }),[m
+[31m-    getTvUrl: ({ tmdbId, imdbId, season, episode }) =>[m
+[31m-      evaluateServerUrl(localServer.tv_url_pattern, { tmdbId, imdbId, season, episode }),[m
+[31m-  }[m
+[31m-}[m
+[31m-[m
+[31m-export function useStreamingServers() {[m
+[31m-  const queryClient = useQueryClient()[m
+[31m-  const [localServers, setLocalServers] = useState<LocalCustomServer[]>(getSavedLocalServers)[m
+[31m-[m
+[31m-  // Listen for storage events (if user opens multiple tabs)[m
+[31m-  useEffect(() => {[m
+[31m-    const handler = (e: StorageEvent) => {[m
+[31m-      if (e.key === LOCAL_STORAGE_KEY) {[m
+[31m-        setLocalServers(getSavedLocalServers())[m
+[31m-      }[m
+[31m-    }[m
+[31m-    window.addEventListener('storage', handler)[m
+[31m-    return () => window.removeEventListener('storage', handler)[m
+[31m-  }, [])[m
+[31m-[m
+[31m-  // TanStack Query for approved community servers from Supabase[m
+[31m-  const {[m
+[31m-    data: remoteServers = [],[m
+[31m-    isLoading: isLoadingRemote,[m
+[31m-    refetch: refetchRemote,[m
+[31m-  } = useQuery({[m
+[31m-    queryKey: ['approved-streaming-servers'],[m
+[31m-    queryFn: fetchApprovedServers,[m
+[31m-    staleTime: 5 * 60 * 1000, // 5 minutes cache[m
+[31m-    gcTime: 30 * 60 * 1000,[m
+[31m-    enabled: isSupabaseConfigured,[m
+[31m-  })[m
+[31m-[m
+[31m-  // Add local custom server[m
+[31m-  const addLocalServer = useCallback([m
+[31m-    (input: Omit<LocalCustomServer, 'id' | 'created_at'>): LocalCustomServer => {[m
+[31m-      const newServer: LocalCustomServer = {[m
+[31m-        ...input,[m
+[31m-        id: `custom-${Date.now()}-${Math.random().toString(36).slice(2, 7)}`,[m
+[31m-        created_at: new Date().toISOString(),[m
+[31m-      }[m
+[31m-      const updated = [newServer, ...localServers][m
+[31m-      setLocalServers(updated)[m
+[31m-      persistLocalServers(updated)[m
+[31m-      return newServer[m
+[31m-    },[m
+[31m-    [localServers][m
+[31m-  )[m
+[31m-[m
+[31m-  // Remove local custom server[m
+[31m-  const removeLocalServer = useCallback([m
+[31m-    (id: string) => {[m
+[31m-      const updated = localServers.filter((s) => s.id !== id && `local-${s.id}` !== id)[m
+[31m-      setLocalServers(updated)[m
+[31m-      persistLocalServers(updated)[m
+[31m-    },[m
+[31m-    [localServers][m
+[31m-  )[m
+[31m-[m
+[31m-  // Unified list of all runnable servers:[m
+[31m-  // 1. User's personal custom servers (highest priority)[m
+[31m-  // 2. Verified community servers from Supabase[m
+[31m-  // 3. Built-in default servers (44 servers)[m
+[31m-  const allServers = useMemo<StreamingServer[]>(() => {[m
+[31m-    const mappedLocal = localServers.map(mapLocalServer)[m
+[31m-    const mappedRemote = remoteServers.map(mapDatabaseServer)[m
+[31m-[m
+[31m-    return [...mappedLocal, ...mappedRemote, ...STREAMING_SERVERS][m
+[31m-  }, [localServers, remoteServers])[m
+[31m-[m
+[31m-  return {[m
+[31m-    servers: allServers,[m
+[31m-    builtInServers: STREAMING_SERVERS,[m
+[31m-    communityServers: remoteServers,[m
+[31m-    localServers,[m
+[31m-    isLoadingCommunity: isLoadingRemote,[m
+[31m-    isSupabaseConfigured,[m
+[31m-    addLocalServer,[m
+[31m-    removeLocalServer,[m
+[31m-    refetchCommunityServers: () => {[m
+[31m-      queryClient.invalidateQueries({ queryKey: ['approved-streaming-servers'] })[m
+[31m-      return refetchRemote()[m
+[31m-    },[m
+[31m-  }[m
+[31m-}[m
+[1mdiff --git a/src/lib/server-url-parser.ts b/src/lib/server-url-parser.ts[m
+[1mdeleted file mode 100644[m
+[1mindex d848de9..0000000[m
+[1m--- a/src/lib/server-url-parser.ts[m
+[1m+++ /dev/null[m
+[36m@@ -1,83 +0,0 @@[m
+[31m-/**[m
+[31m- * Evaluates streaming server URL templates with dynamic movie / TV show identifiers.[m
+[31m- *[m
+[31m- * Supported placeholders:[m
+[31m- * - `{tmdbId}`: The TMDB Movie / TV ID (e.g. 550)[m
+[31m- * - `{imdbId}`: The IMDb ID (e.g. tt0137523) or fallback to tmdbId[m
+[31m- * - `{season}`: Season number for TV shows (default: 1)[m
+[31m- * - `{episode}`: Episode number for TV shows (default: 1)[m
+[31m- */[m
+[31m-export interface UrlTemplateParams {[m
+[31m-  tmdbId: number | string[m
+[31m-  imdbId?: string | null[m
+[31m-  season?: number[m
+[31m-  episode?: number[m
+[31m-}[m
+[31m-[m
+[31m-/**[m
+[31m- * Validates whether a URL pattern is syntactically sound and uses http or https.[m
+[31m- */[m
+[31m-export function isValidUrlPattern(pattern: string): { valid: boolean; error?: string } {[m
+[31m-  if (!pattern || typeof pattern !== 'string') {[m
+[31m-    return { valid: false, error: 'URL pattern cannot be empty.' }[m
+[31m-  }[m
+[31m-[m
+[31m-  const trimmed = pattern.trim()[m
+[31m-[m
+[31m-  if (!trimmed.startsWith('https://') && !trimmed.startsWith('http://')) {[m
+[31m-    return { valid: false, error: 'URL must start with https:// or http://' }[m
+[31m-  }[m
+[31m-[m
+[31m-  // Prevent dangerous protocol injections[m
+[31m-  if (/^(javascript|data|vbscript|file):/i.test(trimmed)) {[m
+[31m-    return { valid: false, error: 'Insecure URL protocol is not permitted.' }[m
+[31m-  }[m
+[31m-[m
+[31m-  // Check that at least {tmdbId} or {imdbId} is included[m
+[31m-  if (!trimmed.includes('{tmdbId}') && !trimmed.includes('{imdbId}')) {[m
+[31m-    return {[m
+[31m-      valid: false,[m
+[31m-      error: 'Pattern must include either {tmdbId} or {imdbId} placeholder.',[m
+[31m-    }[m
+[31m-  }[m
+[31m-[m
+[31m-  return { valid: true }[m
+[31m-}[m
+[31m-[m
+[31m-/**[m
+[31m- * Replaces placeholders in the template with runtime movie or TV parameters.[m
+[31m- */[m
+[31m-export function evaluateServerUrl(template: string, params: UrlTemplateParams): string {[m
+[31m-  if (!template) return ''[m
+[31m-[m
+[31m-  const tmdbStr = String(params.tmdbId || '')[m
+[31m-  const imdbStr = params.imdbId && params.imdbId.trim().length > 0 ? params.imdbId.trim() : tmdbStr[m
+[31m-  const seasonStr = String(params.season ?? 1)[m
+[31m-  const episodeStr = String(params.episode ?? 1)[m
+[31m-[m
+[31m-  return template[m
+[31m-    .replace(/\{tmdbId\}/gi, tmdbStr)[m
+[31m-    .replace(/\{imdbId\}/gi, imdbStr)[m
+[31m-    .replace(/\{season\}/gi, seasonStr)[m
+[31m-    .replace(/\{episode\}/gi, episodeStr)[m
+[31m-    .trim()[m
+[31m-}[m
+[31m-[m
+[31m-/**[m
+[31m- * Standard test fixtures for validating embed URL templates in sandbox.[m
+[31m- */[m
+[31m-export const EMBED_TEST_FIXTURES = {[m
+[31m-  movie: {[m
+[31m-    title: 'Fight Club (1999)',[m
+[31m-    tmdbId: 550,[m
+[31m-    imdbId: 'tt0137523',[m
+[31m-    year: '1999',[m
+[31m-  },[m
+[31m-  tv: {[m
+[31m-    title: 'Breaking Bad (S1 E1)',[m
+[31m-    tmdbId: 1396,[m
+[31m-    imdbId: 'tt0903747',[m
+[31m-    season: 1,[m
+[31m-    episode: 1,[m
+[31m-  },[m
+[31m-} as const[m
+[1mdiff --git a/src/lib/supabase.ts b/src/lib/supabase.ts[m
+[1mdeleted file mode 100644[m
+[1mindex 4bfb00d..0000000[m
+[1m--- a/src/lib/supabase.ts[m
+[1m+++ /dev/null[m
+[36m@@ -1,100 +0,0 @@[m
+[31m-import { createClient, SupabaseClient } from '@supabase/supabase-js'[m
+[31m-[m
+[31m-export interface DatabaseStreamingServer {[m
+[31m-  id: string[m
+[31m-  name: string[m
+[31m-  display_name: string[m
+[31m-  badge: string[m
+[31m-  quality: '4K' | '1080p' | 'HD'[m
+[31m-  speed: 'Ultra' | 'Fast' | 'Stable'[m
+[31m-  description: string[m
+[31m-  movie_url_pattern: string[m
+[31m-  tv_url_pattern: string[m
+[31m-  status: 'pending' | 'approved' | 'rejected' | 'offline'[m
+[31m-  submitter_name: string[m
+[31m-  submitter_note?: string[m
+[31m-  latency_ms?: number[m
+[31m-  last_checked_at?: string[m
+[31m-  created_at: string[m
+[31m-}[m
+[31m-[m
+[31m-export type ServerSubmissionInput = Omit<[m
+[31m-  DatabaseStreamingServer,[m
+[31m-  'id' | 'status' | 'latency_ms' | 'last_checked_at' | 'created_at'[m
+[31m->[m
+[31m-[m
+[31m-const supabaseUrl = import.meta.env.VITE_SUPABASE_URL || ''[m
+[31m-const supabaseAnonKey = import.meta.env.VITE_SUPABASE_ANON_KEY || ''[m
+[31m-[m
+[31m-/**[m
+[31m- * Checks if Supabase credentials are provided in the environment.[m
+[31m- */[m
+[31m-export const isSupabaseConfigured = Boolean([m
+[31m-  supabaseUrl &&[m
+[31m-    supabaseAnonKey &&[m
+[31m-    supabaseUrl.startsWith('https://') &&[m
+[31m-    !supabaseUrl.includes('your-project')[m
+[31m-)[m
+[31m-[m
+[31m-/**[m
+[31m- * Singleton Supabase client instance.[m
+[31m- * Returns null if environment variables are not yet configured.[m
+[31m- */[m
+[31m-export const supabase: SupabaseClient | null = isSupabaseConfigured[m
+[31m-  ? createClient(supabaseUrl, supabaseAnonKey)[m
+[31m-  : null[m
+[31m-[m
+[31m-/**[m
+[31m- * Fetches all globally approved streaming servers from Supabase.[m
+[31m- */[m
+[31m-export async function fetchApprovedServers(): Promise<DatabaseStreamingServer[]> {[m
+[31m-  if (!supabase) return [][m
+[31m-[m
+[31m-  const { data, error } = await supabase[m
+[31m-    .from('streaming_servers')[m
+[31m-    .select('*')[m
+[31m-    .eq('status', 'approved')[m
+[31m-    .order('created_at', { ascending: false })[m
+[31m-[m
+[31m-  if (error) {[m
+[31m-    console.warn('Failed to fetch approved streaming servers from Supabase:', error.message)[m
+[31m-    return [][m
+[31m-  }[m
+[31m-[m
+[31m-  return (data as DatabaseStreamingServer[]) || [][m
+[31m-}[m
+[31m-[m
+[31m-/**[m
+[31m- * Submits a new streaming server to the community moderation queue.[m
+[31m- */[m
+[31m-export async function submitServerForReview([m
+[31m-  input: ServerSubmissionInput[m
+[31m-): Promise<{ success: boolean; error?: string }> {[m
+[31m-  if (!supabase) {[m
+[31m-    return {[m
+[31m-      success: false,[m
+[31m-      error:[m
+[31m-        'Supabase is not configured yet. Please set VITE_SUPABASE_URL and VITE_SUPABASE_ANON_KEY in your .env file.',[m
+[31m-    }[m
+[31m-  }[m
+[31m-[m
+[31m-  const { error } = await supabase.from('streaming_servers').insert({[m
+[31m-    name: input.name.trim(),[m
+[31m-    display_name: input.display_name.trim() || input.name.trim(),[m
+[31m-    badge: input.badge || `${input.quality} • ${input.speed}`,[m
+[31m-    quality: input.quality,[m
+[31m-    speed: input.speed,[m
+[31m-    description: input.description?.trim() || '',[m
+[31m-    movie_url_pattern: input.movie_url_pattern.trim(),[m
+[31m-    tv_url_pattern: input.tv_url_pattern.trim(),[m
+[31m-    status: 'pending',[m
+[31m-    submitter_name: input.submitter_name?.trim() || 'Anonymous',[m
+[31m-    submitter_note: input.submitter_note?.trim() || '',[m
+[31m-  })[m
+[31m-[m
+[31m-  if (error) {[m
+[31m-    return { success: false, error: error.message }[m
+[31m-  }[m
+[31m-[m
+[31m-  return { success: true }[m
+[31m-}[m
+[1mdiff --git a/supabase/schema.sql b/supabase/schema.sql[m
+[1mdeleted file mode 100644[m
+[1mindex e0473af..0000000[m
+[1m--- a/supabase/schema.sql[m
+[1m+++ /dev/null[m
+[36m@@ -1,87 +0,0 @@[m
+[31m--- ==============================================================================[m
+[31m--- Streaming UI: Community & Global Streaming Servers Schema[m
+[31m--- ==============================================================================[m
+[31m--- Run this script in the Supabase SQL Editor (https://supabase.com/dashboard/project/_/sql)[m
+[31m-[m
+[31m--- 1. Create streaming_servers table[m
+[31m-CREATE TABLE IF NOT EXISTS public.streaming_servers ([m
+[31m-    id UUID PRIMARY KEY DEFAULT gen_random_uuid(),[m
+[31m-    name TEXT NOT NULL,[m
+[31m-    display_name TEXT NOT NULL,[m
+[31m-    badge TEXT NOT NULL DEFAULT '1080p • Fast',[m
+[31m-    quality TEXT NOT NULL DEFAULT '1080p',[m
+[31m-    speed TEXT NOT NULL DEFAULT 'Fast',[m
+[31m-    description TEXT DEFAULT '',[m
+[31m-    movie_url_pattern TEXT NOT NULL,[m
+[31m-    tv_url_pattern TEXT NOT NULL,[m
+[31m-    status TEXT NOT NULL DEFAULT 'pending', -- 'pending', 'approved', 'rejected', 'offline'[m
+[31m-    submitter_name TEXT DEFAULT 'Anonymous',[m
+[31m-    submitter_note TEXT DEFAULT '',[m
+[31m-    latency_ms INTEGER,[m
+[31m-    last_checked_at TIMESTAMPTZ,[m
+[31m-    created_at TIMESTAMPTZ NOT NULL DEFAULT timezone('utc'::text, now())[m
+[31m-);[m
+[31m-[m
+[31m--- 2. Performance indexes[m
+[31m-CREATE INDEX IF NOT EXISTS idx_streaming_servers_status ON public.streaming_servers(status);[m
+[31m-CREATE INDEX IF NOT EXISTS idx_streaming_servers_created_at ON public.streaming_servers(created_at DESC);[m
+[31m-[m
+[31m--- 3. Enable Row Level Security (RLS)[m
+[31m-ALTER TABLE public.streaming_servers ENABLE ROW LEVEL SECURITY;[m
+[31m-[m
+[31m--- 4. Policy: Anyone can read approved servers for video streaming in the frontend[m
+[31m-DROP POLICY IF EXISTS "Public can view approved servers" ON public.streaming_servers;[m
+[31m-CREATE POLICY "Public can view approved servers"[m
+[31m-ON public.streaming_servers[m
+[31m-FOR SELECT[m
+[31m-TO public[m
+[31m-USING (status = 'approved');[m
+[31m-[m
+[31m--- 5. Policy: Public visitors can submit candidate servers for review[m
+[31m-DROP POLICY IF EXISTS "Public can submit servers for review" ON public.streaming_servers;[m
+[31m-CREATE POLICY "Public can submit servers for review"[m
+[31m-ON public.streaming_servers[m
+[31m-FOR INSERT[m
+[31m-TO public[m
+[31m-WITH CHECK ([m
+[31m-    status = 'pending' AND [m
+[31m-    length(name) >= 2 AND [m
+[31m-    length(movie_url_pattern) > 10 AND [m
+[31m-    length(tv_url_pattern) > 10[m
+[31m-);[m
+[31m-[m
+[31m--- 6. Policy: Service Role (Backend automated health check bot) has full management access[m
+[31m-DROP POLICY IF EXISTS "Service role full access" ON public.streaming_servers;[m
+[31m-CREATE POLICY "Service role full access"[m
+[31m-ON public.streaming_servers[m
+[31m-FOR ALL[m
+[31m-TO service_role[m
+[31m-USING (true)[m
+[31m-WITH CHECK (true);[m
+[31m-[m
+[31m--- 7. Seed verified starter servers[m
+[31m-INSERT INTO public.streaming_servers (name, display_name, badge, quality, speed, description, movie_url_pattern, tv_url_pattern, status)[m
+[31m-VALUES [m
+[31m-([m
+[31m-  'AutoEmbed v2 Theater',[m
+[31m-  'AutoEmbed v2 Theater',[m
+[31m-  '4K • 30+ Servers',[m
+[31m-  '4K',[m
+[31m-  'Ultra',[m
+[31m-  'Official AutoEmbed v2 multi-source theater with 30+ internal mirrors',[m
+[31m-  'https://watch-v2.autoembed.app/movie/{tmdbId}/watch',[m
+[31m-  'https://watch-v2.autoembed.app/tv/{tmdbId}/watch?season={season}&episode={episode}',[m
+[31m-  'approved'[m
+[31m-),[m
+[31m-([m
+[31m-  'CineSRC Pro',[m
+[31m-  'CineSRC Pro',[m
+[31m-  '1080p • Fast',[m
+[31m-  '1080p',[m
+[31m-  'Fast',[m
+[31m-  'Clean fast streaming player',[m
+[31m-  'https://cinesrc.st/embed/movie/{tmdbId}',[m
+[31m-  'https://cinesrc.st/embed/tv/{tmdbId}?s={season}&e={episode}',[m
+[31m-  'approved'[m
+[31m-)[m
+[31m-ON CONFLICT DO NOTHING;[m
